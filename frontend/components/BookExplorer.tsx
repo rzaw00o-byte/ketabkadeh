@@ -40,7 +40,7 @@ export default function BookExplorer({ books }: { books: BookListItem[] }) {
   return (
     <section aria-label="کاوش کتاب‌ها">
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-saffron/20 bg-parchment p-4 shadow-sm shadow-ink/5">
-        <label className="min-w-[200px] flex-1">
+        <label className="min-w-50 flex-1">
           <span className="sr-only">جستجو در عنوان یا نویسنده</span>
           <input
             type="search"

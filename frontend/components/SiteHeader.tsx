@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CART_EVENT, cartCount, cartTotal, readCart, writeCart, type Cart } from "@/lib/cart";
+import SearchBox from "@/components/SearchBox";
 import { formatToman } from "@/lib/format";
 
 const FORMAT_LABEL = { print: "چاپی", ebook: "الکترونیکی" } as const;
@@ -68,6 +69,7 @@ export default function SiteHeader() {
             </svg>
             <span className="text-lg">کتابکده</span>
           </Link>
+           <SearchBox />
           <nav aria-label="ناوبری اصلی" className="ms-auto flex items-center gap-1 overflow-x-auto">
             {nav.map((n) => (
               <Link

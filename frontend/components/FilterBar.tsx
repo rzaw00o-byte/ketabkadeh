@@ -8,7 +8,7 @@ export default function FilterBar({ action, values, showQuery }: Props) {
   return (
     <form action={action} method="get" className="flex flex-wrap items-end gap-3 rounded-2xl border border-saffron/20 bg-parchment p-4 shadow-sm">
       {showQuery && (
-        <label className="min-w-[200px] flex-1">
+        <label className="min-w-50 flex-1">
           <span className="text-sm font-bold text-ink-soft">Ø¬Ø³ØªØ¬Ùˆ</span>
           <input name="q" defaultValue={values.q} placeholder="Ø¹Ù†ÙˆØ§Ù† ÛŒØ§ Ù†ÙˆÛŒØ³Ù†Ø¯Ù‡â€¦" className="mt-1 w-full rounded-lg border border-saffron/25 bg-paper px-3 py-2 focus:border-saffron focus:outline-none" />
         </label>
