@@ -10,7 +10,7 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<SearchPa
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
   const author = await getAuthor(slug);
-  if (!author) return { title: "نویسنده پیدا نشد", robots: { index: false } };
+  if (!author) return { title: "Ù†ÙˆÛŒØ³Ù†Ø¯Ù‡ Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯", robots: { index: false } };
   const filtered = hasFilters(flattenParams(await searchParams));
   return {
     title: author.name,
@@ -39,9 +39,9 @@ export default async function AuthorPage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd) }} />
-      <nav aria-label="مسیر صفحه" className="text-sm text-ink-soft">
+      <nav aria-label="Ù…Ø³ÛŒØ± ØµÙØ­Ù‡" className="text-sm text-ink-soft">
         <ol className="flex gap-2">
-          <li><Link href="/" className="underline hover:text-saffron-deep">خانه</Link></li>
+          <li><Link href="/" className="underline hover:text-saffron-deep">Ø®Ø§Ù†Ù‡</Link></li>
           <li aria-hidden="true">/</li>
           <li aria-current="page" className="font-bold text-ink">{author.name}</li>
         </ol>

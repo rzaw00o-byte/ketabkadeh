@@ -19,10 +19,10 @@ export default function BookResults({ data, basePath, query }: Props) {
   const current = Number(query.page ?? "1") || 1;
   return (
     <div>
-      <p className="mt-4 text-sm font-bold text-ink-soft" aria-live="polite">{data.count} کتاب</p>
+      <p className="mt-4 text-sm font-bold text-ink-soft" aria-live="polite">{data.count} Ú©ØªØ§Ø¨</p>
       {data.results.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-saffron/30 bg-parchment p-12 text-center text-ink-soft">
-          کتابی با این مشخصات پیدا نشد.
+          Ú©ØªØ§Ø¨ÛŒ Ø¨Ø§ Ø§ÛŒÙ† Ù…Ø´Ø®ØµØ§Øª Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯.
         </div>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -32,13 +32,13 @@ export default function BookResults({ data, basePath, query }: Props) {
         </div>
       )}
       {(current > 1 || data.next) && (
-        <nav aria-label="صفحه‌بندی" className="mt-6 flex items-center justify-center gap-3">
+        <nav aria-label="ØµÙØ­Ù‡â€ŒØ¨Ù†Ø¯ÛŒ" className="mt-6 flex items-center justify-center gap-3">
           {current > 1 && (
-            <Link href={pageHref(basePath, query, current - 1)} className="rounded-lg border border-saffron/30 px-4 py-2 font-bold text-saffron-deep hover:bg-saffron/10">قبلی</Link>
+            <Link href={pageHref(basePath, query, current - 1)} className="rounded-lg border border-saffron/30 px-4 py-2 font-bold text-saffron-deep hover:bg-saffron/10">Ù‚Ø¨Ù„ÛŒ</Link>
           )}
-          <span className="text-sm text-ink-soft">صفحهٔ {current}</span>
+          <span className="text-sm text-ink-soft">ØµÙØ­Ù‡Ù” {current}</span>
           {data.next && (
-            <Link href={pageHref(basePath, query, current + 1)} className="rounded-lg border border-saffron/30 px-4 py-2 font-bold text-saffron-deep hover:bg-saffron/10">بعدی</Link>
+            <Link href={pageHref(basePath, query, current + 1)} className="rounded-lg border border-saffron/30 px-4 py-2 font-bold text-saffron-deep hover:bg-saffron/10">Ø¨Ø¹Ø¯ÛŒ</Link>
           )}
         </nav>
       )}

@@ -10,7 +10,7 @@ type Props = { params: Promise<{ slug: string[] }>; searchParams: Promise<Search
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
   const cat = await getCategory(slug[slug.length - 1]);
-  if (!cat) return { title: "دسته پیدا نشد", robots: { index: false } };
+  if (!cat) return { title: "Ø¯Ø³ØªÙ‡ Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯", robots: { index: false } };
   const filtered = hasFilters(flattenParams(await searchParams));
   return {
     title: cat.name,
@@ -39,9 +39,9 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
-      <nav aria-label="مسیر صفحه" className="text-sm text-ink-soft">
+      <nav aria-label="Ù…Ø³ÛŒØ± ØµÙØ­Ù‡" className="text-sm text-ink-soft">
         <ol className="flex flex-wrap gap-2">
-          <li><Link href="/" className="underline hover:text-saffron-deep">خانه</Link></li>
+          <li><Link href="/" className="underline hover:text-saffron-deep">Ø®Ø§Ù†Ù‡</Link></li>
           {cat.breadcrumb.map((c, i) => (
             <li key={c.slug} className="flex gap-2">
               <span aria-hidden="true">/</span>
