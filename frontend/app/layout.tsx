@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { AuthProvider } from "@/components/AuthProvider";
 
 const vazirmatn = localFont({
   src: "./fonts/Vazirmatn.woff2",
@@ -22,9 +23,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fa" dir="rtl" className={vazirmatn.variable}>
       <body className="bg-paper font-sans text-ink antialiased">
         <div aria-hidden className="grain-overlay" />
-        <SiteHeader />
-        <div className="relative">{children}</div>
-        <SiteFooter />
+        <AuthProvider>
+          <SiteHeader />
+          <div className="relative">{children}</div>
+          <SiteFooter />
+        </AuthProvider>
       </body>
     </html>
   );
