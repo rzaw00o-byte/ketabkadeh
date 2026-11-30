@@ -5,3 +5,5 @@ extend-exclude = ["**/migrations/*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B"]
+[tool.ruff.lint.per-file-ignores]
+"config/settings/*" = ["F405"]

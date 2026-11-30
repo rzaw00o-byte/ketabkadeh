@@ -177,7 +177,7 @@ export default async function BookPage({ params }: Props) {
             <div
               role="img"
               aria-label={`جلد کتاب ${book.title} موجود نیست`}
-              className="flex aspect-[2/3] w-full items-center justify-center rounded-xl bg-linear-to-br from-stone-200 to-amber-100 text-stone-500 shadow-inner"
+              className="flex aspect-2/3 w-full items-center justify-center rounded-xl bg-linear-to-br from-stone-200 to-amber-100 text-stone-500 shadow-inner"
             >
               بدون جلد
             </div>
