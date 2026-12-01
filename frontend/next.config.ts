@@ -1,20 +1,7 @@
 import type { NextConfig } from "next";
 
-const isDev = process.env.NODE_ENV === "development";
-
 const nextConfig: NextConfig = {
-  skipTrailingSlashRedirect: isDev,
-
-  async rewrites() {
-    if (!isDev) return [];
-    return [
-      {
-        source: "/api/:path*",
-        destination: "http://nginx/api/:path*",
-      },
-    ];
-  },
-
+  poweredByHeader: false,
   turbopack: {
     rules: {
       "*.css": {
@@ -22,6 +9,25 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  images: {
+    remotePatterns: [
+      { protocol: "http", hostname: "localhost", port: "9000", pathname: "/ketabkadeh/**" },
+      { protocol: "http", hostname: "minio", port: "9000", pathname: "/ketabkadeh/**" },
+    ],
+    formats: ["image/avif", "image/webp"],
+  },
+  async headers() {
+    return [
+      {
+        source: "/_next/static/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
   },
 };
 
