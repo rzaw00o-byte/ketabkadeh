@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.payments.models import DownloadGrant
+
 from .models import Order, OrderItem
 
 
@@ -9,9 +11,27 @@ class OrderItemSerializer(serializers.ModelSerializer):
         fields = ("edition", "title", "format", "unit_price", "qty")
 
 
+class GrantSerializer(serializers.ModelSerializer):
+    title = serializers.CharField(source="edition.book.title", read_only=True)
+
+    class Meta:
+        model = DownloadGrant
+        fields = ("token", "title", "expires_at", "used", "max_downloads")
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
+    grants = GrantSerializer(many=True, read_only=True)
 
     class Meta:
         model = Order
-        fields = ("code", "status", "subtotal", "shipping", "total", "created_at", "items")
+        fields = (
+            "code",
+            "status",
+            "subtotal",
+            "shipping",
+            "total",
+            "created_at",
+            "items",
+            "grants",
+        )
