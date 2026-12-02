@@ -33,6 +33,10 @@ INSTALLED_APPS = [
     "storages",
     "apps.accounts",
     "apps.catalog",
+    "apps.reviews",
+    "apps.cart",
+    "apps.orders",
+    "apps.payments",
     "apps.seo",
 ]
 
@@ -157,3 +161,5 @@ SIMPLE_JWT = {
     "AUTH_COOKIE_SECURE": False,
     "AUTH_COOKIE_SAMESITE": "Lax",
 }
+
+MINIO_PUBLIC_ENDPOINT = env("MINIO_PUBLIC_ENDPOINT", default="localhost:9000")
