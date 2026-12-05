@@ -1,0 +1,10 @@
+{
+  "css.lint.unknownAtRules": "ignore",
+  "less.lint.unknownAtRules": "ignore",
+  "scss.lint.unknownAtRules": "ignore",
+  "tailwindCSS.includeLanguages": { "css": "css" },
+  "editor.quickSuggestions": { "strings": true },
+  "python.analysis.extraPaths": ["backend"],
+  "python.analysis.reportMissingImports": "none",
+  "python.analysis.reportMissingModuleSource": "none"
+}

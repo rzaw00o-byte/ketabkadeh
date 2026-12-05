@@ -16,7 +16,7 @@ class OrderCreateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        cart = get_object_or_404(Cart, user=request.user)
+        cart, _ = Cart.objects.get_or_create(user=request.user)
         items = list(cart.items.select_related("edition", "edition__book"))
         if not items:
             return Response(

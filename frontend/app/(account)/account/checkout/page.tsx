@@ -137,8 +137,12 @@ export default function CheckoutPage() {
   }
 
   async function dl(token: string) {
-    const r = await downloadUrl(token);
-    window.open(r.url, "_blank");
+    try {
+      const r = await downloadUrl(token);
+      window.open(r.url, "_blank");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "خطا در دانلود.");
+    }
   }
 
   const stepIndex = stage === "fail" ? 1 : STEPS.findIndex((s) => s.key === stage);

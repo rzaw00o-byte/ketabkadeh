@@ -1,0 +1,212 @@
+from datetime import timedelta
+
+import pytest
+from django.utils import timezone
+
+from apps.catalog.models import Book, Category, Edition, Publisher
+from apps.payments.models import DownloadGrant
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def editions(db):
+    pub = Publisher.objects.create(name="TestPub")
+    cat = Category.objects.create(name="TestCat")
+    book = Book.objects.create(title="TestBook", publisher=pub, category=cat)
+    p = Edition.objects.create(book=book, format="print", price=100000, stock=5)
+    e = Edition.objects.create(book=book, format="ebook", price=50000, file_key="ebooks/test.epub")
+    return p, e
+
+
+def _register(client, phone="09120000021"):
+    res = client.post(
+        "/api/v1/auth/register/",
+        {"phone": phone, "password": "Str0ng!Pass-123"},
+        content_type="application/json",
+    )
+    assert res.status_code == 201
+    return client
+
+
+def _add(client, edition, qty=1):
+    return client.post(
+        "/api/v1/cart/", {"edition": edition, "qty": qty}, content_type="application/json"
+    )
+
+
+def _order(client):
+    return client.post("/api/v1/orders/", {}, content_type="application/json")
+
+
+def test_cart_requires_auth(client, editions):
+    assert client.get("/api/v1/cart/").status_code == 401
+
+
+def test_cart_add_and_total(client, editions):
+    _register(client)
+    res = _add(client, editions[0].pk, 2)
+    assert res.status_code == 201
+    assert res.json()["total"] == 200000
+
+
+def test_cart_update_qty(client, editions):
+    _register(client)
+    _add(client, editions[0].pk, 1)
+    res = client.patch(
+        f"/api/v1/cart/items/{editions[0].pk}/", {"qty": 3}, content_type="application/json"
+    )
+    assert res.json()["items"][0]["qty"] == 3
+
+
+def test_cart_remove(client, editions):
+    _register(client)
+    _add(client, editions[0].pk, 1)
+    res = client.delete(f"/api/v1/cart/items/{editions[0].pk}/")
+    assert res.json()["items"] == []
+
+
+def test_order_empty_cart_400(client, editions):
+    _register(client)
+    assert _order(client).status_code == 400
+
+
+def test_order_snapshot_stock_shipping(client, editions):
+    _register(client)
+    _add(client, editions[0].pk, 2)
+    res = _order(client)
+    assert res.status_code == 201
+    data = res.json()
+    assert data["subtotal"] == "200000"
+    assert data["shipping"] == "50000"
+    assert data["total"] == "250000"
+    assert data["items"][0]["unit_price"] == "100000"
+    editions[0].refresh_from_db()
+    assert editions[0].stock == 3
+    assert client.get("/api/v1/cart/").json()["items"] == []
+
+
+def test_order_out_of_stock_409(client, editions):
+    _register(client)
+    _add(client, editions[0].pk, 99)
+    assert _order(client).status_code == 409
+
+
+def test_order_ebook_no_shipping(client, editions):
+    _register(client)
+    _add(client, editions[1].pk, 1)
+    data = _order(client).json()
+    assert data["shipping"] == "0"
+
+
+def _pay(client, code):
+    init = client.post(
+        "/api/v1/payments/initiate/", {"order": code}, content_type="application/json"
+    )
+    return init.json()["authority"]
+
+
+def test_verify_idempotent(client, editions):
+    _register(client)
+    _add(client, editions[1].pk, 1)
+    code = _order(client).json()["code"]
+    authority = _pay(client, code)
+    first = client.post(
+        "/api/v1/payments/verify/",
+        {"authority": authority, "status": "ok"},
+        content_type="application/json",
+    )
+    second = client.post(
+        "/api/v1/payments/verify/",
+        {"authority": authority, "status": "ok"},
+        content_type="application/json",
+    )
+    assert first.json()["status"] == second.json()["status"] == "paid"
+    assert DownloadGrant.objects.count() == 1
+
+
+def test_verify_nok_not_paid(client, editions):
+    _register(client)
+    _add(client, editions[0].pk, 1)
+    code = _order(client).json()["code"]
+    authority = _pay(client, code)
+    res = client.post(
+        "/api/v1/payments/verify/",
+        {"authority": authority, "status": "nok"},
+        content_type="application/json",
+    )
+    assert res.json()["status"] != "paid"
+
+
+def test_grant_created_for_ebook(client, editions):
+    _register(client)
+    _add(client, editions[1].pk, 1)
+    code = _order(client).json()["code"]
+    authority = _pay(client, code)
+    client.post(
+        "/api/v1/payments/verify/",
+        {"authority": authority, "status": "ok"},
+        content_type="application/json",
+    )
+    assert DownloadGrant.objects.filter(edition=editions[1]).exists()
+
+
+def test_download_presigned_and_used(client, editions, monkeypatch):
+    _register(client)
+    _add(client, editions[1].pk, 1)
+    code = _order(client).json()["code"]
+    authority = _pay(client, code)
+    client.post(
+        "/api/v1/payments/verify/",
+        {"authority": authority, "status": "ok"},
+        content_type="application/json",
+    )
+    monkeypatch.setattr("apps.payments.views._presigned", lambda name: "http://fake/obj")
+    grant = DownloadGrant.objects.first()
+    res = client.get(f"/api/v1/downloads/{grant.token}/")
+    assert res.status_code == 200
+    assert res.json()["url"] == "http://fake/obj"
+    grant.refresh_from_db()
+    assert grant.used == 1
+
+
+def test_download_limit_410(client, editions, monkeypatch):
+    _register(client)
+    _add(client, editions[1].pk, 1)
+    code = _order(client).json()["code"]
+    authority = _pay(client, code)
+    client.post(
+        "/api/v1/payments/verify/",
+        {"authority": authority, "status": "ok"},
+        content_type="application/json",
+    )
+    monkeypatch.setattr("apps.payments.views._presigned", lambda name: "http://fake/obj")
+    grant = DownloadGrant.objects.first()
+    grant.used = grant.max_downloads
+    grant.save()
+    assert client.get(f"/api/v1/downloads/{grant.token}/").status_code == 410
+
+
+def test_download_expired_410(client, editions, monkeypatch):
+    _register(client)
+    _add(client, editions[1].pk, 1)
+    code = _order(client).json()["code"]
+    authority = _pay(client, code)
+    client.post(
+        "/api/v1/payments/verify/",
+        {"authority": authority, "status": "ok"},
+        content_type="application/json",
+    )
+    monkeypatch.setattr("apps.payments.views._presigned", lambda name: "http://fake/obj")
+    grant = DownloadGrant.objects.first()
+    grant.expires_at = timezone.now() - timedelta(days=1)
+    grant.save()
+    assert client.get(f"/api/v1/downloads/{grant.token}/").status_code == 410
+
+
+def test_order_detail_owner_only(client, editions):
+    _register(client)
+    _add(client, editions[0].pk, 1)
+    code = _order(client).json()["code"]
+    other = _register(client, phone="09120000022")
+    assert other.get(f"/api/v1/orders/{code}/").status_code == 404

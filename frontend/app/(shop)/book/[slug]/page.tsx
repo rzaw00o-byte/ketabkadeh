@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AddToCartButton from "@/components/AddToCartButton";
+import Reviews from "@/components/Reviews";
 import { getBook } from "@/lib/api/books";
 import { formatNumber, formatToman, formatYear } from "@/lib/format";
 
@@ -252,6 +253,7 @@ export default async function BookPage({ params }: Props) {
           </section>
         </div>
       </article>
+          <Reviews slug={book.slug} />
     </main>
   );
 }

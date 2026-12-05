@@ -13,13 +13,15 @@ export default function BookCard({ book, index = 0 }: { book: BookListItem; inde
       className="rise group relative flex flex-col overflow-hidden rounded-xl border border-saffron/15 bg-parchment shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-saffron/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
     >
       <span aria-hidden className="absolute inset-y-0 right-0 w-1 bg-linear-to-b from-saffron via-lacquer to-turquoise" />
-      <div className="relative aspect-[2/3] w-full overflow-hidden bg-linear-to-br from-paper to-saffron/15">
+      <div className="relative aspect-2/3 w-full overflow-hidden bg-linear-to-br from-paper to-saffron/15">
         {book.cover ? (
-          <Image
+                <Image
             src={book.cover.url}
             alt={book.cover.alt}
             width={book.cover.width ?? 600}
             height={book.cover.height ?? 900}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (

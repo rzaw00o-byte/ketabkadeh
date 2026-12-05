@@ -9,3 +9,7 @@ node_modules/
 .next/
 .DS_Store
 .idea/
+
+
+backend/staticfiles/
+cj.txt
