@@ -16,16 +16,19 @@ from .models import DownloadGrant, Payment
 
 
 def _presigned(object_name):
-    opts = settings.STORAGES["private"]["OPTIONS"]
-    endpoint = getattr(settings, "MINIO_PUBLIC_ENDPOINT", opts["endpoint"])
+    import os
+
+    access = settings.AWS_ACCESS_KEY_ID or os.environ.get("MINIO_ROOT_USER", "")
+    secret = settings.AWS_SECRET_ACCESS_KEY or os.environ.get("MINIO_ROOT_PASSWORD", "")
     client = Minio(
-        endpoint,
-        access_key=opts["access_key"],
-        secret_key=opts["secret_key"],
+        settings.MINIO_PUBLIC_ENDPOINT,
+        access_key=access,
+        secret_key=secret,
         secure=False,
+        region="us-east-1",
     )
     return client.presigned_get_object(
-        opts["bucket_name"], object_name, expires=timedelta(minutes=5)
+        settings.AWS_STORAGE_BUCKET_NAME, object_name, expires=timedelta(minutes=5)
     )
 
 
@@ -99,6 +102,7 @@ class DownloadView(APIView):
                 {"error": {"code": "grant_expired", "message": "مجوز دانلود منقضی یا تمام شده."}},
                 status=410,
             )
+        url = _presigned(grant.edition.file_key)
         grant.used += 1
         grant.save()
-        return Response({"url": _presigned(grant.edition.file.name)})
+        return Response({"url": url})
