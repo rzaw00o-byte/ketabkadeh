@@ -74,6 +74,27 @@ services:
       - backend
       - frontend
 
+  lighthouse:
+    image: node:22-bookworm
+    profiles: [audit]
+    extra_hosts:
+      - localhost:host-gateway
+    working_dir: /audit
+    environment:
+      - CHROME_PATH=/usr/bin/chromium
+    volumes:
+      - ./docs/lighthouse:/audit
+    command: >-
+      apt-get update -qq && apt-get install -y -qq --no-install-recommends chromium >/dev/null && npm install -g lighthouse --silent && node run-audit.mjs
+  web-prod:
+    extends:
+      service: frontend
+    profiles: [audit]
+    volumes: !override []
+    ports: !override
+      - "3001:3001"
+    command: sh -c "npm run build && npm run start -- -p 3001 -H 0.0.0.0"
+
 volumes:
   pgdata:
-  miniodata:
+  miniodata:
