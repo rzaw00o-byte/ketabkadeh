@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import BookExplorer from "@/components/BookExplorer";
+import CatalogExplorer from "@/components/CatalogExplorer";
 import Reveal from "@/components/Reveal";
-import { getBooks } from "@/lib/api/books";
+import { getBooksPage } from "@/lib/api/books";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/" },
   title: "کتابکده | فروشگاه کتاب چاپی و الکترونیکی",
   description:
     "خرید کتاب چاپی و الکترونیکی با جستجو و فیلتر زنده؛ پس از پرداخت، دریافت آنی فایل کتاب.",
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 const VALUES = [
   {
     title: "ارسال پستی",
-    body: "نسخهٔ چاپی با بسته‌بندی.safe و ارسال پستی به سراسر کشور.",
+    body: "نسخهٔ چاپی با بسته‌بندی ایمن و ارسال پستی به سراسر کشور.",
     color: "var(--color-turquoise)",
     icon: (
       <path d="M3 7h11v8H3zM14 10h4l3 3v2h-7zM7 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" stroke="currentColor" strokeWidth="1.6" fill="none" />
@@ -39,7 +40,8 @@ const VALUES = [
 ];
 
 export default async function Home() {
-  const books = await getBooks();
+  const data = await getBooksPage();
+  const books = data.results;
   const authors = Array.from(new Set(books.flatMap((b) => b.authors.map((a) => a.name))));
 
   return (
@@ -79,7 +81,7 @@ export default async function Home() {
           <dl className="rise mt-12 flex flex-wrap gap-10" style={{ animationDelay: "320ms" }}>
             <div>
               <dt className="text-sm text-paper/60">عنوان فعال</dt>
-              <dd className="text-3xl font-extrabold text-saffron">{books.length}</dd>
+              <dd className="text-3xl font-extrabold text-saffron">{data.count}</dd>
             </div>
             <div>
               <dt className="text-sm text-paper/60">قالب</dt>
@@ -107,7 +109,7 @@ export default async function Home() {
 
       <div id="catalog" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-12">
         <Reveal>
-          <BookExplorer books={books} />
+          <CatalogExplorer initialData={data} />
         </Reveal>
       </div>
 

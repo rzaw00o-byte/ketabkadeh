@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "drf_spectacular",
     "storages",
     "apps.accounts",
@@ -141,6 +142,13 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "config.api.api_exception_handler",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.CookieJWTAuthentication"],
+    # Nginx is the single trusted proxy in Docker Compose.
+    "NUM_PROXIES": 1,
+    "DEFAULT_THROTTLE_RATES": {
+        "auth_login": "10/min",
+        "auth_register": "5/min",
+        "auth_refresh": "60/min",
+    },
     # پارامتر ?format در فیلتر کتاب‌ها (print/ebook) نباید با پسوند فرمت DRF اشتباه گرفته شود
     "URL_FORMAT_OVERRIDE": None,
 }
@@ -158,7 +166,7 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=int(env("JWT_REFRESH_DAYS", "7"))),
     "AUTH_COOKIE": "access_token",
     "AUTH_COOKIE_REFRESH": "refresh_token",
-    "AUTH_COOKIE_SECURE": False,
+    "AUTH_COOKIE_SECURE": env("AUTH_COOKIE_SECURE", "false").lower() == "true",
     "AUTH_COOKIE_SAMESITE": "Lax",
 }
 

@@ -1,6 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
 
-@theme {
+@theme static {
   --color-paper: #f6efe0;
   --color-parchment: #fffcf5;
   --color-ink: #201812;
@@ -131,4 +131,4 @@ body {
     transform: none;
     transition: none;
   }
-}html { scroll-padding-top: 5.5rem; }
+}

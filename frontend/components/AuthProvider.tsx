@@ -1,9 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { login as apiLogin, logout as apiLogout, me, register as apiRegister, type AuthUser, type RegisterPayload } from "@/lib/api/auth";
-import { addServerCart } from "@/lib/api/commerce";
-import { readCart, writeCart } from "@/lib/cart";
+import { login as apiLogin, logout as apiLogout, me, register as apiRegister, updateProfile as apiUpdateProfile, type AuthUser, type RegisterPayload, type ProfilePayload } from "@/lib/api/auth";
 
 type AuthCtx = {
   user: AuthUser | null;
@@ -11,6 +9,7 @@ type AuthCtx = {
   login: (p: { phone: string; password: string }) => Promise<void>;
   register: (p: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
+  updateProfile: (p: ProfilePayload) => Promise<void>;
 };
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -26,37 +25,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const mergeGuestCart = useCallback(async () => {
-    const guest = readCart();
-    const ids = Object.keys(guest);
-    for (const id of ids) {
-      await addServerCart(Number(id), guest[id].qty).catch(() => undefined);
-    }
-    if (ids.length) writeCart({});
-  }, []);
-
   const login = useCallback(
     async (p: { phone: string; password: string }) => {
       const u = await apiLogin(p);
       setUser(u);
-      await mergeGuestCart();
     },
-    [mergeGuestCart],
+    [],
   );
   const register = useCallback(
     async (p: RegisterPayload) => {
       const u = await apiRegister(p);
       setUser(u);
-      await mergeGuestCart();
     },
-    [mergeGuestCart],
+    [],
   );
   const logout = useCallback(async () => {
     await apiLogout();
     setUser(null);
   }, []);
 
-  return <Ctx.Provider value={{ user, loading, login, register, logout }}>{children}</Ctx.Provider>;
+  const updateProfile = useCallback(async (p: ProfilePayload) => {
+    setUser(await apiUpdateProfile(p));
+  }, []);
+
+  return <Ctx.Provider value={{ user, loading, login, register, logout, updateProfile }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth(): AuthCtx {

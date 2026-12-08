@@ -47,6 +47,18 @@ export async function getBook(slug: string): Promise<BookDetail | null> {
   }
 }
 
+export const HOME_PAGE_SIZE = 12;
+
+// صفحه اول کاتالوگ با ISR؛ تعداد کل کتاب‌ها جداگانه حفظ می‌شود.
+export async function getBooksPage(): Promise<Paginated<BookListItem>> {
+  if (USE_MOCK) return { count: 0, next: null, previous: null, results: [] };
+  return apiFetch<Paginated<BookListItem>>(
+    `/books/?page_size=${HOME_PAGE_SIZE}&ordering=-created_at`,
+    { revalidate: 60, tags: ["books"] },
+  );
+}
+
+// سازگاری موقت با صفحه اصلی قدیمی؛ صفحه اصلی جدید از getBooksPage استفاده می‌کند.
 export async function getBooks(): Promise<BookListItem[]> {
   if (USE_MOCK) return [];
   const data = await apiFetch<Paginated<BookListItem>>("/books/?page_size=48", {

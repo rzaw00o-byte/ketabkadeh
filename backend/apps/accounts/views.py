@@ -1,103 +1,159 @@
 from django.conf import settings
+from django.middleware.csrf import get_token, rotate_token
 from rest_framework import permissions, status
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
 
-ACCESS_COOKIE = settings.SIMPLE_JWT.get("AUTH_COOKIE", "access_token")
-REFRESH_COOKIE = settings.SIMPLE_JWT.get("AUTH_COOKIE_REFRESH", "refresh_token")
-ACCESS_MAX_AGE = int(settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"].total_seconds())
-REFRESH_MAX_AGE = int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds())
 
-
-def _set_cookies(response, user):
-    refresh = RefreshToken.for_user(user)
-    response.set_cookie(
-        ACCESS_COOKIE,
-        str(refresh.access_token),
-        max_age=ACCESS_MAX_AGE,
-        httponly=True,
-        samesite="Lax",
-        secure=False,
-        path="/",
+def _cookie_names():
+    return (
+        settings.SIMPLE_JWT.get("AUTH_COOKIE", "access_token"),
+        settings.SIMPLE_JWT.get("AUTH_COOKIE_REFRESH", "refresh_token"),
     )
+
+
+def _set_cookie(response, name, token, lifetime, path):
     response.set_cookie(
-        REFRESH_COOKIE,
-        str(refresh),
-        max_age=REFRESH_MAX_AGE,
+        name,
+        str(token),
+        max_age=int(lifetime.total_seconds()),
         httponly=True,
-        samesite="Lax",
-        secure=False,
-        path="/api/v1/auth/",
+        samesite=settings.SIMPLE_JWT.get("AUTH_COOKIE_SAMESITE", "Lax"),
+        secure=settings.SIMPLE_JWT.get("AUTH_COOKIE_SECURE", False),
+        path=path,
+    )
+
+
+def _set_access(response, refresh):
+    access, _ = _cookie_names()
+    _set_cookie(
+        response,
+        access,
+        refresh.access_token,
+        settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"],
+        "/",
     )
     return response
 
 
-class RegisterView(APIView):
+def _set_cookies(response, user):
+    _, refresh_name = _cookie_names()
+    refresh = RefreshToken.for_user(user)
+    _set_access(response, refresh)
+    _set_cookie(
+        response,
+        refresh_name,
+        refresh,
+        settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"],
+        "/api/v1/auth/",
+    )
+    return response
+
+
+def _clear_cookies(response):
+    access, refresh = _cookie_names()
+    same_site = settings.SIMPLE_JWT.get("AUTH_COOKIE_SAMESITE", "Lax")
+    response.delete_cookie(access, path="/", samesite=same_site)
+    response.delete_cookie(refresh, path="/api/v1/auth/", samesite=same_site)
+    return response
+
+
+class AuthResponseView(APIView):
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        response["Cache-Control"] = "no-store, private"
+        return response
+
+
+class PublicAuthView(AuthResponseView):
+    authentication_classes = []
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = None
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        SessionAuthentication().enforce_csrf(request)
+
+
+class CsrfView(PublicAuthView):
+    def get(self, request):
+        return Response({"csrfToken": get_token(request)})
+
+
+class RegisterView(PublicAuthView):
+    throttle_scope = "auth_register"
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        rotate_token(request)
         return _set_cookies(
             Response(UserSerializer(user).data, status=status.HTTP_201_CREATED), user
         )
 
 
-class LoginView(APIView):
-    permission_classes = [permissions.AllowAny]
+class LoginView(PublicAuthView):
+    throttle_scope = "auth_login"
 
     def post(self, request):
-        serializer = LoginSerializer(data=request.data)
+        serializer = LoginSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
+        rotate_token(request)
         return _set_cookies(Response(UserSerializer(user).data), user)
 
 
-class RefreshView(APIView):
-    permission_classes = [permissions.AllowAny]
+class RefreshView(PublicAuthView):
+    throttle_scope = "auth_refresh"
 
     def post(self, request):
-        raw = request.COOKIES.get(REFRESH_COOKIE)
-        if not raw:
-            return Response(
-                {"error": {"code": "not_authenticated", "message": "ابتدا وارد شوید."}}, status=401
+        _, refresh_name = _cookie_names()
+        raw = request.COOKIES.get(refresh_name)
+        if raw:
+            try:
+                refresh = RefreshToken(raw)
+                JWTAuthentication().get_user(refresh)
+                return _set_access(Response({"detail": "ok"}), refresh)
+            except (TokenError, AuthenticationFailed):
+                pass
+        return _clear_cookies(
+            Response(
+                {"error": {"code": "not_authenticated", "message": "نشست نامعتبر یا منقضی است."}},
+                status=status.HTTP_401_UNAUTHORIZED,
             )
-        try:
-            refresh = RefreshToken(raw)
-        except TokenError:
-            return Response(
-                {"error": {"code": "not_authenticated", "message": "نشست نامعتبر است."}}, status=401
-            )
-        response = Response({"detail": "ok"})
-        response.set_cookie(
-            ACCESS_COOKIE,
-            str(refresh.access_token),
-            max_age=ACCESS_MAX_AGE,
-            httponly=True,
-            samesite="Lax",
-            secure=False,
-            path="/",
         )
-        return response
 
 
-class LogoutView(APIView):
-    permission_classes = [permissions.AllowAny]
-
+class LogoutView(PublicAuthView):
     def post(self, request):
-        response = Response(status=status.HTTP_204_NO_CONTENT)
-        response.delete_cookie(ACCESS_COOKIE, path="/")
-        response.delete_cookie(REFRESH_COOKIE, path="/api/v1/auth/")
-        return response
+        _, refresh_name = _cookie_names()
+        raw = request.COOKIES.get(refresh_name)
+        if raw:
+            try:
+                RefreshToken(raw).blacklist()
+            except TokenError:
+                pass
+        return _clear_cookies(Response(status=status.HTTP_204_NO_CONTENT))
 
 
-class MeView(APIView):
+class MeView(AuthResponseView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
         return Response(UserSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = UserSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)

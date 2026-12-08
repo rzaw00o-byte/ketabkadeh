@@ -5,6 +5,10 @@ from apps.payments.models import DownloadGrant
 from .models import Order, OrderItem
 
 
+class OrderCreateSerializer(serializers.Serializer):
+    address = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+
+
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
@@ -32,6 +36,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "shipping",
             "total",
             "created_at",
+            "address",
             "items",
             "grants",
         )

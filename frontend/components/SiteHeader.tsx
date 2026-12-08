@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CART_EVENT, cartCount, cartTotal, readCart, writeCart, type Cart } from "@/lib/cart";
+import { cartCount, maxCartQty } from "@/lib/cart";
+import { useCart } from "@/components/CartProvider";
 import SearchBox from "@/components/SearchBox";
 import { formatToman } from "@/lib/format";
 import { useAuth } from "@/components/AuthProvider";
@@ -26,27 +27,26 @@ export default function SiteHeader() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const [scrolled, setScrolled] = useState(false);
-  const [cart, setCart] = useState<Cart>({});
+  const { cart, ready, busy, error, subtotal, setQty, clear, reload } = useCart();
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [previousPathname, setPreviousPathname] = useState(pathname);
   const cartBtnRef = useRef<HTMLButtonElement>(null);
+  const cartWasOpen = useRef(false);
+
+  if (pathname !== previousPathname) {
+    setPreviousPathname(pathname);
+    setMenu(false);
+  }
 
   useEffect(() => {
-    setCart(readCart());
-    const onChange = (e: Event) => setCart((e as CustomEvent<Cart>).detail ?? readCart());
-    window.addEventListener(CART_EVENT, onChange);
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      window.removeEventListener(CART_EVENT, onChange);
       window.removeEventListener("scroll", onScroll);
     };
   }, []);
-
-  useEffect(() => {
-    setMenu(false);
-  }, [pathname]);
 
   useEffect(() => {
     const lock = open || menu;
@@ -69,19 +69,16 @@ export default function SiteHeader() {
   }, [open, menu]);
 
   useEffect(() => {
-    if (!open) cartBtnRef.current?.focus();
+    if (open) {
+      cartWasOpen.current = true;
+    } else if (cartWasOpen.current) {
+      cartWasOpen.current = false;
+      cartBtnRef.current?.focus();
+    }
   }, [open]);
 
   const count = cartCount(cart);
   const entries = Object.entries(cart);
-
-  function setQty(id: string, qty: number) {
-    const next = { ...cart };
-    if (qty <= 0) delete next[id];
-    else next[id] = { ...next[id], qty };
-    setCart(next);
-    writeCart(next);
-  }
 
   const linkCls = (active: boolean) =>
     `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold transition-colors ${
@@ -133,7 +130,8 @@ export default function SiteHeader() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => logout()}
+                  disabled={busy}
+                  onClick={() => void logout().catch(() => undefined)}
                   className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-ink-soft transition-colors hover:bg-lacquer/10 hover:text-lacquer"
                 >
                   <span dir="ltr">{user.phone}</span> · خروج
@@ -197,7 +195,8 @@ export default function SiteHeader() {
                   ))}
                   <button
                     type="button"
-                    onClick={() => logout()}
+                    disabled={busy}
+                  onClick={() => void logout().catch(() => undefined)}
                     className="rounded-lg px-3 py-2 text-start text-sm font-bold text-ink-soft hover:bg-lacquer/10 hover:text-lacquer"
                   >
                     <span dir="ltr">{user.phone}</span> · خروج
@@ -236,7 +235,10 @@ export default function SiteHeader() {
               </button>
             </div>
 
-            {entries.length === 0 ? (
+            {error && <p role="alert" className="mx-5 mt-3 rounded-lg bg-danger/10 p-3 text-xs text-danger">{error}</p>}
+            {!ready ? (
+              <div className="p-5 text-sm text-ink-soft">{busy ? "در حال بارگذاری سبد…" : <button type="button" onClick={() => void reload().catch(() => undefined)} className="font-bold text-turquoise underline">دریافت دوباره سبد</button>}</div>
+            ) : entries.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-ink-soft">
                 <svg width="64" height="64" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z" fill="var(--color-saffron)" opacity=".35" />
@@ -261,7 +263,8 @@ export default function SiteHeader() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => setQty(id, 0)}
+                          disabled={busy}
+                          onClick={() => void setQty(id, 0).catch(() => undefined)}
                           aria-label={`حذف ${e.title}`}
                           className="rounded-lg px-2 py-1 text-sm font-bold text-danger hover:bg-danger/10"
                         >
@@ -271,18 +274,20 @@ export default function SiteHeader() {
                       <div className="mt-3 flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setQty(id, e.qty - 1)}
+                          disabled={busy || e.qty <= 1 || maxCartQty(e) === 0}
+                          onClick={() => void setQty(id, e.qty > maxCartQty(e) && maxCartQty(e) > 0 ? maxCartQty(e) : e.qty - 1).catch(() => undefined)}
                           aria-label="کاهش تعداد"
-                          className="h-8 w-8 rounded-lg bg-paper font-extrabold hover:bg-saffron/20"
+                          className="h-8 w-8 rounded-lg bg-paper font-extrabold hover:bg-saffron/20 disabled:opacity-40"
                         >
                           −
                         </button>
                         <span className="w-8 text-center font-bold" aria-live="polite">{e.qty}</span>
                         <button
                           type="button"
-                          onClick={() => setQty(id, e.qty + 1)}
+                          disabled={busy || e.qty >= maxCartQty(e)}
+                          onClick={() => void setQty(id, e.qty + 1).catch(() => undefined)}
                           aria-label="افزایش تعداد"
-                          className="h-8 w-8 rounded-lg bg-paper font-extrabold hover:bg-saffron/20"
+                          className="h-8 w-8 rounded-lg bg-paper font-extrabold hover:bg-saffron/20 disabled:opacity-40"
                         >
                           +
                         </button>
@@ -294,35 +299,36 @@ export default function SiteHeader() {
                 <div className="border-t border-saffron/20 p-5">
                   <div className="flex items-center justify-between font-extrabold">
                     <span>جمع</span>
-                    <span className="text-saffron-deep">{formatToman(cartTotal(cart))}</span>
+                    <span className="text-saffron-deep">{formatToman(subtotal)}</span>
                   </div>
                   <div className="mt-3 flex gap-2">
                     <button
                       type="button"
+                      disabled={busy}
                       onClick={() => {
-                        setCart({});
-                        writeCart({});
+                        if (window.confirm("همه کتاب‌ها از سبد حذف شوند؟")) void clear().catch(() => undefined);
                       }}
                       className="rounded-lg px-4 py-2 text-sm font-bold text-danger hover:bg-danger/10"
                     >
                       خالی‌کردن
                     </button>
                     <Link
-                      href={user ? "/account/checkout" : "/cart"}
+                      href="/cart"
                       onClick={() => setOpen(false)}
                       className="ms-auto rounded-lg bg-saffron px-4 py-2 text-sm font-bold text-white hover:bg-saffron-deep"
                     >
-                      {user ? "تسویهٔ حساب" : "سبد و تسویهٔ حساب"}
+                      مشاهده سبد خرید
                     </Link>
                   </div>
                   <p className="mt-3 text-xs text-ink-soft">
                     {user
                       ? "پرداخت از درگاه آزمایشی کتابکده انجام می‌شود."
-                      : "تسویه‌حساب با ورود حساب کاربری و درگاه پرداخت فعال می‌شود."}
+                      : "برای ثبت سفارش ابتدا وارد حساب کاربری شوید."}
                   </p>
                 </div>
               </>
             )}
+            <div className="border-t border-saffron/20 px-5 py-3"><Link href="/cart" onClick={() => setOpen(false)} className="text-sm font-bold text-turquoise underline">مدیریت کامل سبد خرید</Link></div>
           </aside>
         </div>
       )}

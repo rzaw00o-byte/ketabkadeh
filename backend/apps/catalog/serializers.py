@@ -1,3 +1,4 @@
+from django.db.models import Avg, Count
 from django.utils.text import Truncator
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
@@ -135,8 +136,11 @@ class BookDetailSerializer(BookListSerializer):
 
     @extend_schema_field(RatingSerializer())
     def get_rating(self, obj):
-        # اپ نظرات هنوز ساخته نشده؛ بعداً از Review محاسبه می‌شود.
-        return {"average": None, "count": 0}
+        # مدل Review فعلی همهٔ نظرات ثبت‌شده را عمومی نمایش می‌دهد.
+        values = obj.reviews.aggregate(average=Avg("rating"), count=Count("pk"))
+        if values["average"] is not None:
+            values["average"] = round(values["average"], 2)
+        return values
 
     @extend_schema_field(SeoSerializer())
     def get_seo(self, obj):

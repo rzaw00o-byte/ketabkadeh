@@ -1,6 +1,5 @@
 import type { ApiErrorBody } from "./types";
 
-// سمت سرور: آدرس داخلی؛ سمت مرورگر: مسیر نسبی (از طریق Nginx)
 const BASE =
   typeof window === "undefined"
     ? (process.env.API_INTERNAL_URL ?? "http://localhost/api/v1")
@@ -11,7 +10,7 @@ export class ApiError extends Error {
     public status: number,
     public code: string,
     message: string,
-    public fields?: Record<string, string[]>
+    public fields?: Record<string, string[]>,
   ) {
     super(message);
     this.name = "ApiError";
@@ -20,42 +19,104 @@ export class ApiError extends Error {
 
 type Options = Omit<RequestInit, "body"> & {
   body?: unknown;
-  // ثانیه برای ISR، یا false برای بدون کش
   revalidate?: number | false;
   tags?: string[];
 };
 
+async function responseError(res: Response): Promise<ApiError> {
+  let err: ApiErrorBody["error"] | undefined;
+  try {
+    err = ((await res.json()) as ApiErrorBody).error;
+  } catch {
+    // Non-JSON proxy errors are handled by the fallback message.
+  }
+  return new ApiError(
+    res.status,
+    err?.code ?? "unknown_error",
+    err?.message ?? "ارتباط با سرور ناموفق بود.",
+    err?.fields,
+  );
+}
+
+let csrfPending: Promise<string> | null = null;
+
+async function fetchCsrfToken(): Promise<string> {
+  const res = await fetch(`${BASE}/auth/csrf/`, {
+    credentials: "include",
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) throw await responseError(res);
+  const data = (await res.json()) as { csrfToken: string };
+  return data.csrfToken;
+}
+
+// Share simultaneous CSRF requests so the first cookie is not overwritten by a race.
+function csrfToken(): Promise<string> {
+  if (!csrfPending) {
+    csrfPending = fetchCsrfToken().finally(() => { csrfPending = null; });
+  }
+  return csrfPending;
+}
+
+// Concurrent 401 responses share a single refresh request.
+let refreshing: Promise<boolean> | null = null;
+
+function refreshSession(): Promise<boolean> {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const token = await csrfToken();
+      const res = await fetch(`${BASE}/auth/refresh/`, {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json", "X-CSRFToken": token },
+      });
+      if (res.status === 401) return false;
+      if (!res.ok) throw await responseError(res);
+      return true;
+    })().finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+
+const AUTH_ACTIONS = new Set([
+  "/auth/login/", "/auth/register/", "/auth/logout/", "/auth/refresh/", "/auth/csrf/",
+]);
+
 export async function apiFetch<T>(
   path: string,
-  { body, revalidate, tags, headers, ...init }: Options = {}
+  { body, revalidate, tags, headers, ...init }: Options = {},
 ): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: {
-      Accept: "application/json",
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...headers,
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    credentials: "include", // کوکی httpOnly برای JWT
-    next: { revalidate, tags },
-  });
+  const browser = typeof window !== "undefined";
+  const method = (init.method ?? "GET").toUpperCase();
+  const unsafe = !["GET", "HEAD", "OPTIONS", "TRACE"].includes(method);
+  const authAction = AUTH_ACTIONS.has(path);
 
-  if (!res.ok) {
-    let err: ApiErrorBody["error"] | undefined;
-    try {
-      err = ((await res.json()) as ApiErrorBody).error;
-    } catch {
-      // بدنه JSON نبود
-    }
-    throw new ApiError(
-      res.status,
-      err?.code ?? "unknown_error",
-      err?.message ?? res.statusText,
-      err?.fields
-    );
+  // Do not race a session refresh against logout or a new login.
+  if (browser && authAction && refreshing) await refreshing.catch(() => false);
+
+  async function send() {
+    const requestHeaders = new Headers(headers);
+    requestHeaders.set("Accept", "application/json");
+    if (body !== undefined) requestHeaders.set("Content-Type", "application/json");
+    if (browser && unsafe) requestHeaders.set("X-CSRFToken", await csrfToken());
+
+    return fetch(`${BASE}${path}`, {
+      ...init,
+      headers: requestHeaders,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      credentials: "include",
+      next: { revalidate, tags },
+    });
   }
 
+  let res = await send();
+  // Only retry 401, never network failures or ambiguous write errors.
+  if (browser && !authAction && res.status === 401 && !init.signal?.aborted) {
+    if (await refreshSession()) res = await send();
+  }
+  if (!res.ok) throw await responseError(res);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }

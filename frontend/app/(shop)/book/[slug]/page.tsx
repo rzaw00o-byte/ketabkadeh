@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import AddToCartButton from "@/components/AddToCartButton";
 import Reviews from "@/components/Reviews";
 import { getBook } from "@/lib/api/books";
+import { absoluteUrl, breadcrumbSchema, jsonLd } from "@/lib/seo/metadata";
 import { formatNumber, formatToman, formatYear } from "@/lib/format";
 
 // ISR: صفحه حداکثر هر ۶۰ ثانیه تازه می‌شود؛ build به بک‌اند وابسته نیست
@@ -23,6 +24,32 @@ function decodeSlug(slug: string): string {
   }
 }
 
+// مسیر عمومی جلدها از طریق Rewrite به MinIO متصل می‌شود.
+function coverImageSrc(value: string): string {
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol === "http:" &&
+      (url.hostname === "localhost" || url.hostname === "minio") &&
+      url.port === "9000" &&
+      url.pathname.startsWith("/ketabkadeh/covers/")
+    ) {
+      return `/media${url.pathname.slice("/ketabkadeh".length)}`;
+    }
+  } catch {
+    // مسیرهای نسبی و تصاویر دیگر بدون تغییر باقی می‌مانند.
+  }
+  return value;
+}
+
+// آدرس تصویر در Open Graph و JSON-LD باید عمومی و مطلق باشد.
+function coverMetadataUrl(value: string): string {
+  const src = coverImageSrc(value);
+  return src.startsWith("/") && !src.startsWith("//")
+    ? absoluteUrl(src)
+    : src;
+}
+
 const FORMAT_LABEL = { print: "چاپی", ebook: "الکترونیکی" } as const;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -33,20 +60,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: book.seo.title,
-    description: book.seo.description,
+    description: book.seo.description || `معرفی و خرید کتاب ${book.title} در کتابکده.`,
     alternates: { canonical: book.seo.canonical_path },
     robots: book.seo.is_indexable ? undefined : { index: false, follow: true },
     openGraph: {
       type: "book",
       title: book.seo.title,
-      description: book.seo.description,
-      url: book.seo.canonical_path,
+      description: book.seo.description || `معرفی و خرید کتاب ${book.title} در کتابکده.`,
+      url: absoluteUrl(book.seo.canonical_path),
       siteName: "کتابکده",
       locale: "fa_IR",
       images: book.cover
         ? [
             {
-              url: book.cover.url,
+              url: coverMetadataUrl(book.cover.url),
               width: book.cover.width ?? undefined,
               height: book.cover.height ?? undefined,
               alt: book.cover.alt,
@@ -66,10 +93,13 @@ export default async function BookPage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "Book",
     name: book.title,
+    url: absoluteUrl(book.seo.canonical_path),
+    description: book.description,
     ...(book.isbn ? { isbn: book.isbn } : {}),
     ...(book.pages !== null ? { numberOfPages: book.pages } : {}),
-    ...(book.cover ? { image: book.cover.url } : {}),
-    author: book.authors.map((a) => ({ "@type": "Person", name: a.name })),
+    ...(book.cover ? { image: coverMetadataUrl(book.cover.url) } : {}),
+    author: book.authors.filter((a) => a.role === "author").map((a) => ({ "@type": "Person", name: a.name, url: absoluteUrl(`/author/${a.slug}`) })),
+    translator: book.authors.filter((a) => a.role === "translator").map((a) => ({ "@type": "Person", name: a.name })),
     publisher: { "@type": "Organization", name: book.publisher.name },
     ...(book.rating.average !== null && book.rating.count > 0
       ? {
@@ -85,39 +115,31 @@ export default async function BookPage({ params }: Props) {
       "@type": "Offer",
       price: ed.price * 10, // تومان → ریال (ISO 4217)
       priceCurrency: "IRR",
+      url: absoluteUrl(book.seo.canonical_path),
+      itemCondition: "https://schema.org/NewCondition",
       availability: ed.in_stock
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
     })),
   };
 
-  const breadcrumbLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "خانه", item: "/" },
-      ...book.category.breadcrumb.map((c, i) => ({
-        "@type": "ListItem",
-        position: i + 2,
-        name: c.name,
-      })),
-      {
-        "@type": "ListItem",
-        position: book.category.breadcrumb.length + 2,
-        name: book.title,
-      },
-    ],
-  };
+  const breadcrumbLd = breadcrumbSchema([
+    ...book.category.breadcrumb.map((c, i) => ({
+      name: c.name,
+      path: `/category/${book.category.breadcrumb.slice(0, i + 1).map((part) => part.slug).join("/")}`,
+    })),
+    { name: book.title, path: book.seo.canonical_path },
+  ]);
 
   return (
     <main className="min-h-screen bg-[#faf6ee] text-stone-900">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(bookLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(bookLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbLd) }}
       />
 
       <header className="bg-linear-to-l from-amber-800 via-amber-700 to-stone-900 text-amber-50">
@@ -167,11 +189,12 @@ export default async function BookPage({ params }: Props) {
         <div className="md:sticky md:top-6 md:self-start">
           {book.cover ? (
             <Image
-              src={book.cover.url}
+              src={coverImageSrc(book.cover.url)}
               alt={book.cover.alt}
               width={book.cover.width ?? 600}
               height={book.cover.height ?? 900}
               priority
+              sizes="(max-width: 767px) 90vw, 300px"
               className="h-auto w-full rounded-xl shadow-lg shadow-stone-400/40"
             />
           ) : (
@@ -235,6 +258,8 @@ export default async function BookPage({ params }: Props) {
                   </div>
                   <AddToCartButton
                     editionId={ed.id}
+                    slug={book.slug}
+                    stock={ed.stock}
                     inStock={ed.in_stock}
                     title={book.title}
                     price={ed.price}

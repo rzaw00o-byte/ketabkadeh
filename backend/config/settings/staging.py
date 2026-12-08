@@ -2,3 +2,9 @@ from .base import *  # noqa: F403
 
 DEBUG = False
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Enable AUTH_COOKIE_SECURE=true for a staging server using HTTPS.
+CSRF_COOKIE_SECURE = SIMPLE_JWT["AUTH_COOKIE_SECURE"]
+SESSION_COOKIE_SECURE = SIMPLE_JWT["AUTH_COOKIE_SECURE"]
+
+PAYMENT_SANDBOX_ENABLED = env("PAYMENT_SANDBOX_ENABLED", "false").lower() == "true"  # noqa: F405

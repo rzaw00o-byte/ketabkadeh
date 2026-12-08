@@ -4,7 +4,8 @@ import pytest
 from django.utils import timezone
 
 from apps.catalog.models import Book, Category, Edition, Publisher
-from apps.payments.models import DownloadGrant
+from apps.orders.models import Order
+from apps.payments.models import DownloadGrant, Payment
 
 pytestmark = pytest.mark.django_db
 
@@ -36,7 +37,11 @@ def _add(client, edition, qty=1):
 
 
 def _order(client):
-    return client.post("/api/v1/orders/", {}, content_type="application/json")
+    return client.post(
+        "/api/v1/orders/",
+        {"address": "تهران، خیابان نمونه، پلاک ۱۰"},
+        content_type="application/json",
+    )
 
 
 def test_cart_requires_auth(client, editions):
@@ -88,7 +93,10 @@ def test_order_snapshot_stock_shipping(client, editions):
 
 def test_order_out_of_stock_409(client, editions):
     _register(client)
-    _add(client, editions[0].pk, 99)
+    assert _add(client, editions[0].pk, 2).status_code == 201
+    # موجودی بعد از افزودن به سبد تغییر می‌کند؛ ثبت سفارش باید دوباره بررسی کند.
+    editions[0].stock = 1
+    editions[0].save(update_fields=["stock"])
     assert _order(client).status_code == 409
 
 
@@ -210,3 +218,103 @@ def test_order_detail_owner_only(client, editions):
     code = _order(client).json()["code"]
     other = _register(client, phone="09120000022")
     assert other.get(f"/api/v1/orders/{code}/").status_code == 404
+
+
+def test_print_requires_address(client, editions):
+    _register(client)
+    _add(client, editions[0].pk, 1)
+    res = client.post("/api/v1/orders/", {}, content_type="application/json")
+    assert res.status_code == 400
+    assert not Order.objects.exists()
+    editions[0].refresh_from_db()
+    assert editions[0].stock == 5
+    assert len(client.get("/api/v1/cart/").json()["items"]) == 1
+
+
+def test_failed_payment_releases_stock_once(client, editions):
+    _register(client)
+    _add(client, editions[0].pk, 2)
+    code = _order(client).json()["code"]
+    authority = _pay(client, code)
+    for _ in range(2):
+        res = client.post(
+            "/api/v1/payments/verify/",
+            {"authority": authority, "status": "nok"},
+            content_type="application/json",
+        )
+        assert res.json()["status"] == "cancelled"
+    editions[0].refresh_from_db()
+    assert editions[0].stock == 5
+    assert Payment.objects.get(authority=authority).status == "nok"
+    assert (
+        client.post(
+            "/api/v1/payments/verify/",
+            {"authority": authority, "status": "ok"},
+            content_type="application/json",
+        ).status_code
+        == 409
+    )
+
+
+def test_cancel_pending_once(client, editions):
+    _register(client)
+    _add(client, editions[0].pk, 2)
+    code = _order(client).json()["code"]
+    for _ in range(2):
+        assert client.post(f"/api/v1/orders/{code}/cancel/").json()["status"] == "cancelled"
+    editions[0].refresh_from_db()
+    assert editions[0].stock == 5
+
+
+def test_payment_and_download_owner_only(client, editions):
+    _register(client)
+    _add(client, editions[1].pk, 1)
+    code = _order(client).json()["code"]
+    authority = _pay(client, code)
+    client.post(
+        "/api/v1/payments/verify/",
+        {"authority": authority, "status": "ok"},
+        content_type="application/json",
+    )
+    token = DownloadGrant.objects.get().token
+    assert client.post(f"/api/v1/orders/{code}/cancel/").status_code == 409
+    _register(client, phone="09120000023")
+    assert (
+        client.post(
+            "/api/v1/payments/verify/",
+            {"authority": authority, "status": "ok"},
+            content_type="application/json",
+        ).status_code
+        == 404
+    )
+    assert client.get(f"/api/v1/downloads/{token}/").status_code == 404
+    assert client.post(f"/api/v1/orders/{code}/cancel/").status_code == 404
+
+
+def test_sandbox_disabled(client, editions, settings):
+    _register(client)
+    _add(client, editions[1].pk, 1)
+    code = _order(client).json()["code"]
+    settings.PAYMENT_SANDBOX_ENABLED = False
+    assert (
+        client.post(
+            "/api/v1/payments/initiate/", {"order": code}, content_type="application/json"
+        ).status_code
+        == 403
+    )
+
+
+def test_anonymous_cannot_verify(client, editions):
+    _register(client)
+    _add(client, editions[1].pk, 1)
+    code = _order(client).json()["code"]
+    authority = _pay(client, code)
+    client.cookies.clear()
+    assert (
+        client.post(
+            "/api/v1/payments/verify/",
+            {"authority": authority, "status": "ok"},
+            content_type="application/json",
+        ).status_code
+        == 401
+    )

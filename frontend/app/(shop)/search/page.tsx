@@ -7,7 +7,14 @@ type Props = { searchParams: Promise<SearchParams> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const v = flattenParams(await searchParams);
-  return { title: v.q ? `جستجو: ${v.q}` : "جستجوی کتاب", robots: { index: false, follow: true } };
+  const canonical = v.q ? `/search?q=${encodeURIComponent(v.q)}` : "/search";
+  return {
+    title: v.q ? `جستجو: ${v.q}` : "جستجوی کتاب",
+    description:
+      "جستجو و فیلتر کتاب‌های چاپی و الکترونیکی کتابکده بر پایه عنوان، نویسنده، دسته و قیمت.",
+    alternates: { canonical },
+    robots: { index: !v.q, follow: true },
+  };
 }
 
 export default async function SearchPage({ searchParams }: Props) {
@@ -17,7 +24,9 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <h1 className="text-2xl font-extrabold">جستجوی کتاب</h1>
-      <div className="mt-4"><FilterBar action="/search" values={values} showQuery /></div>
+      <div className="mt-4">
+        <FilterBar action="/search" values={values} showQuery />
+      </div>
       <BookResults data={data} basePath="/search" query={values} />
     </main>
   );

@@ -34,3 +34,22 @@ export async function me(): Promise<AuthUser | null> {
     throw e;
   }
 }
+
+export type ProfilePayload = Pick<AuthUser, "first_name" | "last_name">;
+
+export function updateProfile(payload: ProfilePayload): Promise<AuthUser> {
+  return apiFetch<AuthUser>("/auth/me/", { method: "PATCH", body: payload });
+}
+
+export function normalizePhone(value: string): string {
+  return value.trim().replace(/[۰-۹٠-٩]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+  });
+}
+
+export function authError(error: unknown, fallback: string): string {
+  if (!(error instanceof ApiError)) return fallback;
+  const fields = Object.values(error.fields ?? {}).flat();
+  return fields.length ? fields.join(" — ") : error.message;
+}

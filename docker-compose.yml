@@ -1,3 +1,4 @@
+
 services:
   db:
     image: postgres:16-alpine
@@ -85,16 +86,27 @@ services:
     volumes:
       - ./docs/lighthouse:/audit
     command: >-
-      apt-get update -qq && apt-get install -y -qq --no-install-recommends chromium >/dev/null && npm install -g lighthouse --silent && node run-audit.mjs
+      apt-get update -qq &&
+      apt-get install -y -qq --no-install-recommends chromium >/dev/null &&
+      npm install -g lighthouse --silent &&
+      node run-audit.mjs
+
   web-prod:
     extends:
       service: frontend
     profiles: [audit]
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://backend:8000/api/v1
+      NEXT_PUBLIC_SITE_URL: http://localhost
+      USE_MOCK_API: "false"
     volumes: !override []
     ports: !override
       - "3001:3001"
-    command: sh -c "npm run build && npm run start -- -p 3001 -H 0.0.0.0"
+    command: >
+      sh -c "npm run build &&
+             npm run start -- -p 3001 -H 0.0.0.0"
 
 volumes:
   pgdata:
-  miniodata:
+  miniodata:
