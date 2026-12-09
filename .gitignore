@@ -1,15 +1,18 @@
+
 .env
 *.env
-!example.env
+!.env.example
+
 __pycache__/
 *.pyc
 .venv/
 venv/
+
 node_modules/
 .next/
+
 .DS_Store
 .idea/
-
 
 backend/staticfiles/
 cj.txt

@@ -1,0 +1,19 @@
+
+services:
+  minio:
+    ports: !override
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001"
+
+  backend:
+    environment:
+      MINIO_PUBLIC_URL: http://localhost:19000
+      MINIO_PUBLIC_ENDPOINT: localhost:19000
+
+  nginx:
+    ports: !override
+      - "127.0.0.1:18080:80"
+
+volumes:
+  miniodata_v2:
+    name: ketabkadeh_clean_miniodata_v2

@@ -1,202 +1,1210 @@
-# CONTRACT.md — قرارداد پروژه «کتابکده»
+# CONTRACT.md — قرارداد فنی پروژه «کتاب‌کده»
 
-> مرجع واحد برای همه چت‌ها و ابزارها. ساختار و مدل داده دقیقاً طبق سند استاد (بخش ۶ و ۷) است.
-> هر تغییری اول اینجا اعمال می‌شود، بعد در کد. دلیل هر انحراف از سند استاد در بخش ۹ ثبت می‌شود.
+> مرجع مشترک توسعه، نگهداری و مستندسازی پروژه.
+> تغییرات مدل داده، API و معماری باید همراه با اصلاح مستندات ثبت شوند.
+> مرجع نهایی مسیرها و ساختار پاسخ API، کد بک‌اند و OpenAPI Schema است.
+
+آخرین به‌روزرسانی: ۹ دسامبر ۲۰۲۶
+
+---
 
 ## ۱. اصول ثابت
-- معماری Headless: جنگو فقط API و پنل ادمین؛ Next.js فقط از طریق API با جنگو حرف می‌زند.
-- Python 3.12+، Django LTS، DRF، PostgreSQL (SQLite ممنوع حتی در توسعه)، Redis، ذخیره‌ساز سازگار با S3 (MinIO؛ ایمیج: `pgsty/silo`، بخش ۹)، Nginx، Docker Compose.
-- فرانتاند: Next.js App Router + TypeScript (strict) + Tailwind.
-- احراز هویت: مدل کاربر سفارشی (شناسه = موبایل ایرانی)، SimpleJWT در کوکی httpOnly، هش Argon2.
-- مبلغ‌ها همیشه **عدد صحیح** (واحد: تومان). هرگز اعشاری.
-- تاریخ در دیتابیس میلادی و UTC؛ تبدیل به شمسی فقط در نمایش.
-- هیچ رمز و کلیدی در مخزن نباشد؛ فقط `example.env`.
-- اجرای کل سیستم با `docker compose up`.
 
-## ۲. ساختار مخزن (طبق سند استاد)
-```
+- معماری Headless: جنگو مسئول API، منطق تجاری و پنل مدیریت است؛ Next.js اطلاعات را از طریق API دریافت می‌کند.
+- Python 3.12+، Django، DRF، PostgreSQL، Redis، MinIO، Nginx و Docker Compose.
+- SQLite در پیکربندی اصلی پروژه استفاده نمی‌شود.
+- فرانت‌اند: Next.js App Router، TypeScript در حالت strict و Tailwind CSS.
+- احراز هویت: مدل کاربر سفارشی با شماره موبایل ایرانی، SimpleJWT در کوکی HttpOnly و هش Argon2.
+- درخواست‌های تغییردهنده اطلاعات باید مطابق سیاست CSRF پروژه محافظت شوند.
+- مبلغ‌ها به‌صورت عدد صحیح و با واحد تومان نگهداری می‌شوند.
+- تاریخ و زمان در پایگاه داده با UTC ذخیره می‌شوند و تبدیل به شمسی در لایه نمایش انجام می‌شود.
+- اطلاعات محرمانه نباید در مخزن Git ثبت شوند.
+- فایل نمونه تنظیمات پروژه `.env.example` است.
+- فایل اصلی `.env` باید خارج از Git باقی بماند.
+- اجرای محیط توسعه با Docker Compose انجام می‌شود.
+- پرداخت پروژه آزمایشی است و تراکنش مالی واقعی انجام نمی‌شود.
+
+---
+
+## ۲. ساختار مخزن
+
+نمای خلاصه ساختار پروژه:
+
+```text
 ketabkadeh/
+├── .github/
+│   └── workflows/
 ├── backend/
-│   ├── config/settings/{base,development,staging,production}.py
+│   ├── config/
+│   │   ├── settings/
+│   │   │   ├── base.py
+│   │   │   ├── development.py
+│   │   │   ├── staging.py
+│   │   │   └── production.py
+│   │   └── urls.py
 │   ├── apps/
-│   │   ├── accounts/  catalog/  reviews/
-│   │   ├── cart/      orders/   payments/
-│   │   └── seo/       # sitemap data, redirects, meta fields
-│   └── tests/
+│   │   ├── accounts/
+│   │   ├── catalog/
+│   │   ├── reviews/
+│   │   ├── cart/
+│   │   ├── orders/
+│   │   ├── payments/
+│   │   └── seo/
+│   ├── scripts/
+│   ├── tests/
+│   ├── Dockerfile
+│   └── manage.py
 ├── frontend/
 │   ├── app/
-│   │   ├── (shop)/page.tsx
-│   │   ├── (shop)/book/[slug]/page.tsx
-│   │   ├── (shop)/author/[slug]/page.tsx
-│   │   ├── (shop)/category/[...slug]/page.tsx
-│   │   ├── (account)/cart/page.tsx
-│   │   ├── sitemap.ts   robots.ts   not-found.tsx
-│   ├── components/   lib/api/   lib/seo/
-├── nginx/   docker-compose.yml   .github/workflows/ci.yml
-├── docs/    (CONTRACT.md, STATE.md, openapi.yaml, AI_LOG.md)
+│   │   ├── (shop)/
+│   │   ├── (account)/
+│   │   ├── sitemap.ts
+│   │   ├── robots.ts
+│   │   └── not-found.tsx
+│   ├── components/
+│   ├── lib/
+│   │   ├── api/
+│   │   └── seo/
+│   ├── public/
+│   ├── Dockerfile
+│   ├── next.config.ts
+│   └── tsconfig.json
+├── minio/
+│   └── Dockerfile
+├── nginx/
+│   └── nginx.conf
+├── docs/
+│   ├── CONTRACT.md
+│   ├── ERD.md
+│   ├── STATE.md
+│   ├── api-samples.json
+│   ├── rendering-strategy.md
+│   ├── seo-stage-06.md
+│   └── lighthouse/
+├── .env.example
+├── .gitignore
+├── docker-compose.yml
+├── docker-compose.clean-test.yml
 └── README.md
 ```
 
-## ۳. مدل داده (طبق سند استاد)
-```
-Author(id, name, slug, bio, photo)
-Publisher(id, name, slug)
-Category(id, name, slug, parent → Category)
-Book(id, title, slug, isbn, description, publisher → Publisher,
-     category → Category, pages, published_year, cover,
-     seo_title, seo_description, is_indexable, is_active)
-BookAuthor(book → Book, author → Author, role)      # author / translator
-Edition(id, book → Book, format[print|ebook], price, stock, file_key)
-SlugRedirect(old_path, new_path)
-Review(id, book → Book, user → User, rating[1..5], body, is_approved)
-Cart(id, user → User) · CartItem(cart, edition, quantity)
-Order(id, user, status, total, address, created_at)
-OrderItem(order, edition, quantity, unit_price)     # قیمت لحظه خرید
-Payment(id, order, gateway, authority, ref_id, status, amount)
-DownloadGrant(id, user, edition, order_item, expires_at)
-```
-قیدها:
-- هر کتاب چند «نسخه» (چاپی/الکترونیکی) با قیمت جدا دارد؛ موجودی (`stock`) فقط برای چاپی معنا دارد.
-- هر کاربر برای هر کتاب فقط یک نظر (یکتایی `(book, user)`).
-- `OrderItem.unit_price` در لحظه ثبت سفارش کپی می‌شود.
+### مسئولیت ماژول‌های بک‌اند
+
+| ماژول | مسئولیت |
+|---|---|
+| accounts | حساب کاربری، احراز هویت و پروفایل |
+| catalog | کتاب، نویسنده، ناشر، دسته و نسخه |
+| reviews | نظرات و امتیازدهی |
+| cart | سبد خرید |
+| orders | ثبت و مدیریت سفارش |
+| payments | پرداخت آزمایشی و مجوز دانلود |
+| seo | داده‌های Sitemap و تغییر مسیر URL |
+
+### صفحات عمومی اصلی فرانت‌اند
+
+- `/`
+- `/book/[slug]`
+- `/author/[slug]`
+- `/publisher/[slug]`
+- `/category/[...slug]`
+- `/search`
+
+صفحات سبد خرید، حساب کاربری، سفارش‌ها و Checkout در گروه صفحات وابسته به وضعیت کاربر قرار می‌گیرند.
+
+---
+
+## ۳. مدل داده
+
+مدل مفهومی پروژه بر اساس سند دانشگاه و قابلیت‌های توسعه‌یافته تنظیم شده است.
+
+| مدل | مسئولیت |
+|---|---|
+| User | اطلاعات حساب کاربری |
+| Author | نویسنده و مترجم |
+| Publisher | ناشر |
+| Category | دسته‌بندی درختی |
+| Book | اطلاعات محتوایی کتاب |
+| BookAuthor | رابطه کتاب با نویسنده یا مترجم |
+| Edition | نسخه چاپی یا الکترونیکی |
+| SlugRedirect | مسیر قدیمی و جدید |
+| Review | نظر و امتیاز کاربر |
+| Cart | سبد خرید |
+| CartItem | اقلام سبد خرید |
+| Order | سفارش کاربر |
+| OrderItem | اقلام سفارش |
+| Payment | اطلاعات پرداخت |
+| DownloadGrant | مجوز دانلود فایل |
+
+این جدول نمای مفهومی مدل‌ها است و جایگزین تعریف دقیق فیلدها در models.py و Migrationها نیست.
+
+### ۳-۱. قواعد کاتالوگ
+
+- کتاب می‌تواند نسخه چاپی یا الکترونیکی داشته باشد.
+- قیمت در سطح Edition تعریف می‌شود.
+- موجودی فیزیکی فقط برای نسخه چاپی معنا دارد.
+- نسخه الکترونیکی برای خرید باید فایل معتبر داشته باشد.
+- ترکیب کتاب و نوع نسخه باید یکتا باشد.
+- دسته‌بندی از رابطه parent برای ساخت درخت استفاده می‌کند.
+- کتاب‌های غیرفعال در API عمومی نمایش داده نمی‌شوند.
+- صفحه کتاب فعال اما ناموجود باید حفظ شود و امکان خرید نسخه ناموجود غیرفعال باشد.
+
+### ۳-۲. قواعد نظرات
+
+- هر کاربر برای هر کتاب فقط یک نظر دارد.
+- امتیاز در بازه یک تا پنج قرار می‌گیرد.
+- اطلاعات محرمانه کاربر نباید در پاسخ عمومی نظرات منتشر شود.
+- نام نمایشی از نام کوچک کاربر استخراج می‌شود.
+- اگر نام کوچک خالی باشد، عبارت «کاربر کتابکده» نمایش داده می‌شود.
+- شماره موبایل نباید به‌عنوان نام جایگزین نمایش داده شود.
+
+### ۳-۳. قواعد سفارش
+
+- قیمت هر قلم سفارش هنگام ثبت سفارش ذخیره می‌شود.
+- تغییر قیمت Edition نباید سفارش قبلی را تغییر دهد.
+- موجودی نسخه چاپی باید در فرایند ثبت سفارش و لغو آن به‌درستی مدیریت شود.
+- عملیات حساس سفارش باید با رعایت تراکنش و کنترل هم‌زمانی انجام شوند.
+- دسترسی کاربران به سفارش‌ها محدود به سفارش‌های متعلق به خودشان است.
+
+### ۳-۴. وضعیت سفارش
+
+| وضعیت | مفهوم |
+|---|---|
+| pending | در انتظار پرداخت |
+| paid | پرداخت‌شده |
+| cancelled | لغوشده |
+
+### ۳-۵. وضعیت پرداخت
+
+| وضعیت | مفهوم |
+|---|---|
+| pending | در انتظار نتیجه |
+| ok | پرداخت موفق |
+| nok | پرداخت ناموفق |
+
+### ۳-۶. نمودار ERD
+
+[نمودار کامل ERD](ERD.md) از روی مدل‌های واقعی Django تهیه شده است. در آزمون ساختاری ۹ دسامبر ۲۰۲۶، وجود ۱۵ جدول اصلی، نوع PK در متادیتای ۱۵ مدل، ۷ قید صریح نام‌گذاری‌شده و تطابق ۱۷ کلید خارجی تأیید شد. آزمون عملی تمام قیود، انواع فیزیکی همه ستون‌ها و نمایش Mermaid در GitHub جداگانه تأیید نشده‌اند.
+
+موارد موردنیاز نمودار:
+
+- مدل‌ها و جدول‌ها
+- کلیدهای اصلی
+- کلیدهای خارجی
+- روابط یک‌به‌چند
+- روابط یک‌به‌یک
+- روابط چندبه‌چند و جدول‌های واسط
+- محدودیت‌های یکتایی
+
+مرجع نهایی ERD، فایل‌های models.py و Migrationهای پروژه است.
+
+---
 
 ## ۴. قرارداد API
-پیشوند: `/api/v1/` — فرمت: JSON — صفحه‌بندی: `{count, next, previous, results}`.
 
-### احراز هویت (توکن‌ها در کوکی httpOnly؛ بدنه پاسخ توکن ندارد)
-| متد | مسیر | بدنه / توضیح |
-|---|---|---|
-| POST | `/auth/register/` | `{phone, password, first_name?, last_name?}` |
-| POST | `/auth/login/` | `{phone, password}` ← کوکی access/refresh |
-| POST | `/auth/logout/` | پاک‌کردن کوکی‌ها |
-| POST | `/auth/refresh/` | تازه‌سازی access با کوکی refresh |
-| GET/PATCH | `/auth/me/` | پروفایل |
+### ۴-۱. اصول عمومی
 
-### کاتالوگ (عمومی)
-| متد | مسیر | توضیح |
+- پیشوند API: `/api/v1/`
+- فرمت اصلی پاسخ‌ها: JSON
+- نسخه مستندات API: 1.0.0
+- مستندسازی با drf-spectacular
+- اعتبارسنجی ورودی‌ها در Serializerها و منطق بک‌اند
+- کنترل مالکیت منابع خصوصی
+- استفاده از کد وضعیت HTTP مناسب
+
+درگاه شبیه‌سازی‌شده پرداخت می‌تواند پاسخ HTML ارائه کند.
+
+### ۴-۲. مستندات رسمی API
+
+| مستند | مسیر |
+|---|---|
+| Swagger UI | `/api/v1/docs/` |
+| OpenAPI Schema | `/api/v1/schema/` |
+| Health Check | `/api/v1/health/` |
+
+نسخه جاری OpenAPI Schema مرجع قطعی موارد زیر است:
+
+- نشانی دقیق Endpointها
+- متد HTTP
+- پارامترهای مسیر و Query String
+- ساختار بدنه درخواست
+- ساختار پاسخ
+- نیازمندی احراز هویت
+- کدهای وضعیت مستندشده
+
+در صورت اختلاف بین نمونه‌های قدیمی مستندات و Schema تولیدشده از کد، ابتدا اختلاف باید از روی پیاده‌سازی واقعی بررسی شود.
+
+### ۴-۳. حساب کاربری
+
+عملیات حساب کاربری شامل:
+
+- دریافت CSRF
+- ثبت‌نام
+- ورود
+- خروج
+- تازه‌سازی توکن
+- دریافت پروفایل
+- ویرایش پروفایل
+
+توکن‌ها در کوکی HttpOnly نگهداری می‌شوند و نباید به‌عنوان داده عادی در اختیار JavaScript قرار گیرند.
+
+درخواست‌های حساس باید مطابق سیاست CSRF احراز هویت شوند.
+
+### ۴-۴. کاتالوگ
+
+| متد | مسیر نسبی API | کاربرد |
 |---|---|---|
 | GET | `/categories/` | درخت دسته‌ها |
-| GET | `/categories/{slug}/` | جزئیات دسته + مسیر breadcrumb |
-| GET | `/books/` | فیلتر/مرتب‌سازی/صفحه‌بندی (پایین) |
-| GET | `/books/{slug}/` | جزئیات کتاب (نمونه پایین) |
-| GET | `/authors/{slug}/` | نویسنده + کتاب‌هایش |
-| GET | `/publishers/{slug}/` | ناشر |
-| GET/POST | `/books/{slug}/reviews/` | POST فقط با ورود |
+| GET | `/categories/{slug}/` | جزئیات دسته |
+| GET | `/books/` | فهرست کتاب‌ها |
+| GET | `/books/{slug}/` | جزئیات کتاب |
+| GET | `/authors/{slug}/` | اطلاعات نویسنده |
+| GET | `/publishers/{slug}/` | اطلاعات ناشر |
 
-پارامترهای `/books/`: `q`, `category`, `author`, `publisher`, `format`, `min_price`, `max_price`, `in_stock`, `ordering` (`price`, `-price`, `-published_year`, `-created_at`), `page`.
+### پارامترهای فهرست کتاب‌ها
 
-نمونه `GET /books/{slug}/`:
+| پارامتر | کاربرد |
+|---|---|
+| q | جست‌وجوی عنوان یا نویسنده |
+| category | فیلتر دسته‌بندی |
+| author | فیلتر نویسنده |
+| publisher | فیلتر ناشر |
+| format | نوع نسخه |
+| min_price | حداقل قیمت |
+| max_price | حداکثر قیمت |
+| in_stock | فیلتر موجودی |
+| ordering | مرتب‌سازی |
+| page | شماره صفحه |
+| page_size | تعداد نتایج صفحه |
+
+مقادیر تعریف‌شده برای نوع نسخه:
+
+- `print`
+- `ebook`
+
+مقادیر مرتب‌سازی در قرارداد کاتالوگ:
+
+- `price`
+- `-price`
+- `-published_year`
+- `-created_at`
+
+### صفحه‌بندی
+
+ساختار عمومی پاسخ صفحه‌بندی‌شده:
+
 ```json
 {
-  "id": 1, "title": "...", "slug": "...", "isbn": "...",
-  "description": "...", "pages": 320, "published_year": 1400,
-  "cover": {"url": "https://...", "alt": "...", "width": 600, "height": 900},
-  "authors": [{"name": "...", "slug": "...", "role": "author"}],
-  "publisher": {"name": "...", "slug": "..."},
-  "category": {"name": "...", "slug": "...", "breadcrumb": [{"name": "...", "slug": "..."}]},
-  "editions": [{"id": 10, "format": "print", "price": 250000, "stock": 5, "in_stock": true},
-               {"id": 11, "format": "ebook", "price": 120000, "in_stock": true}],
-  "rating": {"average": 4.5, "count": 12},
-  "seo": {"title": "...", "description": "...", "is_indexable": true, "canonical_path": "/book/slug"},
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+}
+```
+
+- اندازه پیش‌فرض صفحه: ۱۲
+- حداکثر اندازه صفحه طبق قرارداد کاتالوگ: ۴۸
+- صفحه خارج از محدوده باید مطابق رفتار API مدیریت شود.
+- فیلترهای نوع نسخه، قیمت و موجودی باید روی نسخه مناسب اعمال شوند.
+
+### ۴-۵. جزئیات کتاب
+
+نمونه پاسخ جزئیات کتاب با داده‌های نمونه و ساختار مطابق پاسخ واقعی مشاهده‌شده در ۹ دسامبر ۲۰۲۶:
+
+```json
+{
+  "id": 1,
+  "title": "نام کتاب",
+  "slug": "نام-کتاب",
+  "isbn": null,
+  "description": "...",
+  "pages": 320,
+  "published_year": 1400,
+  "cover": {
+    "url": "http://localhost:9000/ketabkadeh/covers/example.png",
+    "alt": "جلد کتاب",
+    "width": 600,
+    "height": 900
+  },
+  "authors": [
+    {
+      "name": "نام نویسنده",
+      "slug": "نام-نویسنده",
+      "role": "author"
+    }
+  ],
+  "publisher": {
+    "name": "نام ناشر",
+    "slug": "نام-ناشر"
+  },
+  "category": {
+    "name": "رمان",
+    "slug": "رمان",
+    "path": "/category/ادبیات/رمان",
+    "breadcrumb": [
+      {
+        "name": "ادبیات",
+        "slug": "ادبیات",
+        "path": "/category/ادبیات"
+      },
+      {
+        "name": "رمان",
+        "slug": "رمان",
+        "path": "/category/ادبیات/رمان"
+      }
+    ]
+  },
+  "editions": [
+    {
+      "id": 10,
+      "format": "print",
+      "price": 250000,
+      "stock": 5,
+      "in_stock": true
+    },
+    {
+      "id": 11,
+      "format": "ebook",
+      "price": 120000,
+      "stock": null,
+      "in_stock": true
+    }
+  ],
+  "rating": {
+    "average": 4.5,
+    "count": 12
+  },
+  "seo": {
+    "title": "عنوان سئو",
+    "description": "توضیحات سئو",
+    "is_indexable": true,
+    "canonical_path": "/book/نام-کتاب"
+  },
   "updated_at": "2026-01-01T00:00:00Z"
 }
 ```
 
-### سبد، سفارش، پرداخت (نیازمند ورود)
-| متد | مسیر | بدنه / توضیح |
-|---|---|---|
-| GET | `/cart/` | سبد جاری |
-| POST | `/cart/items/` | `{edition_id, quantity}` |
-| PATCH/DELETE | `/cart/items/{id}/` | تغییر تعداد / حذف |
-| POST | `/orders/` | `{address}` ← ساخت سفارش از سبد |
-| GET | `/orders/`، `/orders/{id}/` | سفارش‌های کاربر |
-| POST | `/payments/start/` | `{order_id}` ← `{authority, redirect_url}` |
-| GET | `/payments/verify/` | `?Authority=&Status=` ← وضعیت نهایی پرداخت |
-| GET | `/downloads/{grant_id}/link/` | لینک Presigned موقت MinIO |
+این نمونه برای توضیح ساختار داده است؛ مقادیر شناسه‌ها، عنوان، قیمت، تصویر و سایر داده‌ها نمونه هستند و عین پاسخ ثبت‌شده یک درخواست واقعی نیستند.
 
-### سئو (عمومی)
-| متد | مسیر | توضیح |
-|---|---|---|
-| GET | `/seo/sitemap/` | `[{path, lastmod, kind}]` برای کتاب، نویسنده، دسته؛ فقط `is_indexable` و `is_active` |
-| GET | `/seo/redirect/?path=/book/old` | `{new_path}` یا 404 (فرانتاند با 301 هدایت می‌کند) |
+- مقدار `isbn` می‌تواند `null` باشد.
+- `category.path` مسیر کامل دسته در فرانت‌اند است و هر عضو `category.breadcrumb` شامل `name`، `slug` و `path` است.
+- فیلد `stock` در هر دو نوع نسخه وجود دارد؛ برای نسخه الکترونیکی مقدار آن `null` است.
+- تطابق ساختار این نمونه با پاسخ مشاهده‌شده `GET /api/v1/books/{slug}/` بررسی شده است. این آزمون یک نمونه را پوشش می‌دهد؛ نوع داده و شرایط اختیاری همه فیلدها باید با Schema و پیاده‌سازی جاری تطبیق داده شوند.
 
-### قالب خطا (همه endpointها)
-```json
-{"error": {"code": "validation_error", "message": "...", "fields": {"phone": ["..."]}}}
+### ۴-۶. نظرات
+
+| متد | مسیر نسبی API | کاربرد |
+|---|---|---|
+| GET | `/reviews/{slug}/` | مشاهده نظرات کتاب |
+| POST | `/reviews/{slug}/` | ثبت یا ویرایش نظر |
+
+- مشاهده نظرات عمومی است.
+- ثبت نظر نیازمند احراز هویت است.
+- درخواست ثبت نظر باید اعتبارسنجی شود.
+- اطلاعات عمومی نظر نباید شماره موبایل کاربر را منتشر کند.
+
+### ۴-۷. سبد خرید
+
+پنج عملیات سبد خرید در Swagger مستند شده‌اند:
+
+- مشاهده سبد
+- افزودن نسخه کتاب
+- تغییر تعداد
+- حذف قلم
+- پاک‌کردن سبد
+
+قیمت و موجودی باید در بک‌اند بررسی شوند.
+
+فرانت‌اند نباید مرجع نهایی محاسبه مبلغ سفارش باشد.
+
+مسیر و ساختار درخواست هر عملیات از OpenAPI Schema استخراج می‌شود.
+
+### ۴-۸. سفارش‌ها
+
+چهار عملیات سفارش در Swagger مستند شده‌اند:
+
+- ثبت سفارش
+- مشاهده فهرست سفارش‌ها
+- مشاهده جزئیات سفارش
+- لغو سفارش
+
+مالکیت سفارش و مجاز بودن تغییر وضعیت باید در بک‌اند بررسی شود.
+
+### ۴-۹. پرداخت
+
+سه عملیات پرداخت در Swagger مستند شده‌اند:
+
+- آغاز پرداخت
+- نمایش درگاه آزمایشی
+- تأیید نتیجه پرداخت
+
+نتیجه پرداخت باید در بک‌اند بررسی شود.
+
+تغییر وضعیت سفارش صرفاً با دریافت یک مقدار از فرانت‌اند مجاز نیست.
+
+پرداخت آزمایشی در Development فعال و در Staging قابل تنظیم است.
+
+پرداخت آزمایشی در Production غیرفعال است.
+
+### ۴-۱۰. دانلود کتاب الکترونیکی
+
+پس از پرداخت موفق، مجوز دانلود برای نسخه الکترونیکی صادر می‌شود.
+
+در زمان درخواست لینک دانلود باید موارد زیر بررسی شوند:
+
+- مالکیت مجوز
+- پرداخت موفق سفارش
+- اعتبار زمانی مجوز
+- تعداد دفعات صدور لینک
+- وجود فایل نسخه الکترونیکی
+
+مقادیر پیش‌فرض فعلی:
+
+| ویژگی | مقدار |
+|---|---|
+| اعتبار مجوز دانلود | ۷ روز |
+| حداکثر دفعات صدور لینک | ۳ |
+| اعتبار لینک Presigned | ۵ دقیقه |
+
+محدودیت تعداد دفعات مربوط به صدور لینک است، نه شمارش قطعی دریافت‌های فایل توسط MinIO.
+
+درخواست هم‌زمان صدور لینک باید با کنترل تراکنش و قفل‌گذاری مدیریت شود.
+
+پاسخ حاوی لینک دانلود نباید در کش عمومی ذخیره شود.
+
+### ۴-۱۱. SEO API
+
+| متد | مسیر نسبی API | کاربرد |
+|---|---|---|
+| GET | `/seo/sitemap/` | داده‌های Sitemap |
+| GET | `/seo/redirect/` | بررسی تغییر مسیر |
+
+نمونه مفهومی درخواست تغییر مسیر:
+
+```text
+/api/v1/seo/redirect/?path=/book/old-slug
 ```
-کدهای وضعیت: 400 اعتبارسنجی، 401 بدون ورود، 403 بدون مجوز، 404 یافت نشد، 409 تعارض (مثلاً موجودی)، 429 محدودیت نرخ.
 
-## ۴-ب. جزئیات پیاده‌شده‌ی API کاتالوگ (مرجع برای فرانتاند)
-نمونه‌ی خروجی واقعی همه‌ی موارد زیر در `docs/api-samples.json` است؛ مستند تعاملی روی `/api/v1/docs/` و شمای OpenAPI روی `/api/v1/schema/`.
+نمونه پاسخ:
 
-- **فقط JSON**، کتاب‌های `is_active=False` در API دیده نمی‌شوند (۴۰۴).
-- **اسلاگ‌ها فارسی‌اند** (مثل `بوف-کور`)؛ در نشانی باید percent-encode شوند و فرانتاند باید `params.slug` را decode کند.
-- **قالب خطا** در همه‌ی endpointها: `{"error": {"code", "message", "fields"}}` با کدهای `validation_error`، `not_found`، ...؛ برای ۴۰۴ در `/books/{slug}/` فرانتاند `notFound()` صدا می‌زند.
-- **صفحه‌بندی:** `page`، `page_size` (پیش‌فرض ۱۲، حداکثر ۴۸). صفحه‌ی خارج از محدوده ← ۴۰۴.
-- **آیتم فهرست `/books/`:** `{id, title, slug, cover, authors[{name,slug,role}], price_from, in_stock, formats[]}`؛ `price_from` ارزان‌ترین نسخه (تومان).
-- **فیلترهای `/books/`:** `q` (عنوان یا نام نویسنده)، `category` (اسلاگ تکی؛ زیرمجموعه‌ها هم شامل می‌شوند)، `author`، `publisher`، `format` (`print`|`ebook`)، `min_price`، `max_price`، `in_stock=true`، `ordering` (`price`، `-price`، `-published_year`، `-created_at`). مقدار نامعتبر ← ۴۰۰.
-  - شرط‌های `format` و `min_price` و `max_price` و `in_stock` روی **یک نسخه‌ی واحد** اعمال می‌شوند.
-  - `in_stock`: چاپی با `stock > 0` یا الکترونیکی با فایل آپلودشده.
-- **جلد (`cover`):** `null` اگر جلد نباشد؛ وگرنه `{url, alt, width, height}`. `url` **کامل، عمومی و بدون امضا** است (مثل `http://localhost:9000/ketabkadeh/covers/...`)، پس برای `og:image` و کش مناسب است. فقط پیشوندهای `covers/` و `authors/` عمومی‌اند؛ `ebooks/` خصوصی است.
-- **`/categories/`**: درخت `[{name, slug, path, children[...]}]`؛ **`/categories/{slug}/`**: `{name, slug, path, breadcrumb[{name,slug,path}], children[{name,slug,path}]}`. `slug` یک اسلاگ تکی و یکتاست و `path` مسیر کامل صفحه‌ی فرانتاند (`/category/ادبیات/رمان`). `breadcrumb` از ریشه تا **خود دسته** است. همین ساختار در `category` جزئیات کتاب هم هست.
-- **`seo` در جزئیات کتاب:** `title` = `seo_title` یا عنوان کتاب؛ `description` = `seo_description` یا ۱۶۰ نویسه‌ی اول توضیحات؛ `canonical_path` = `/book/{slug}`. قالب «... | کتابکده» را فرانتاند می‌افزاید.
-- **`rating`:** تا ساخته شدن اپ نظرات همیشه `{"average": null, "count": 0}`.
-- **`/authors/{slug}/`:** `{name, slug, bio, photo(url|null), books[آیتم فهرست], seo}`؛ **`/publishers/{slug}/`:** `{name, slug, books[]}`.
-- **`/seo/sitemap/`:** فهرست ساده `[{path, lastmod, kind}]` با `kind` برابر `book|author|category`؛ فقط کتاب فعالِ `is_indexable`، نویسنده‌های دارای چنین کتابی و دسته‌های دارای کتاب (با والدها). `lastmod` فقط برای کتاب مقدار دارد.
-- **`/seo/redirect/?path=/book/قدیمی`:** `{"new_path": "/book/جدید"}` یا ۴۰۴. فرانتاند باید با **۳۰۱** هدایت کند (`redirect()` در Next.js کد ۳۰۷ می‌دهد).
-- پارامتر `?format=` برای فیلتر کتاب استفاده می‌شود؛ بنابراین پسوند فرمت DRF غیرفعال است.
+```json
+{
+  "new_path": "/book/new-slug"
+}
+```
 
-## ۵. راهبرد رندر (نمونه سند استاد؛ در گزارش و README توجیه شود)
+در صورت نبود مسیر جایگزین، پاسخ ۴۰۴ مطابق منطق API مدیریت می‌شود.
+
+### ۴-۱۲. پاسخ خطا
+
+درخواست‌های نامعتبر یا غیرمجاز باید با پاسخ مناسب HTTP مدیریت شوند.
+
+| وضعیت | مفهوم |
+|---|---|
+| 400 | درخواست یا داده نامعتبر |
+| 401 | نیاز به احراز هویت |
+| 403 | دسترسی غیرمجاز یا خطای CSRF |
+| 404 | منبع یافت نشد |
+| 409 | تعارض در وضعیت یا موجودی |
+| 410 | مجوز دانلود منقضی یا تمام‌شده |
+| 429 | عبور از محدودیت نرخ درخواست |
+| 503 | سرویس موقتاً در دسترس نیست |
+
+قالب خطا می‌تواند بسته به نوع Exception و پاسخ صریح View متفاوت باشد.
+
+فرانت‌اند نباید بدون بررسی Schema و پیاده‌سازی، یک ساختار واحد را برای تمام پاسخ‌های خطا فرض کند.
+
+---
+
+## ۵. جزئیات کاتالوگ و ذخیره‌سازی فایل
+
+### اسلاگ‌ها
+
+- استفاده از اسلاگ فارسی مجاز است.
+- هنگام ساخت درخواست URL باید Encoding مناسب رعایت شود.
+- صفحات پویا باید اسلاگ ورودی را به‌درستی پردازش کنند.
+- تغییر اسلاگ نباید باعث از بین رفتن دسترسی از نشانی قدیمی شود.
+
+### تصاویر
+
+- در نبود جلد، مقدار cover می‌تواند null باشد.
+- اطلاعات تصویر شامل نشانی، متن جایگزین و ابعاد آن است.
+- تصاویر عمومی باید بدون نیاز به لینک امضاشده قابل دسترسی باشند.
+- فرانت‌اند برای بهینه‌سازی تصاویر جلد از مسیر واسط Next.js استفاده می‌کند.
+
+مسیر واسط جلد:
+
+```text
+/media/covers/
+```
+
+فرمت‌های بهینه‌شده:
+
+- WebP
+- AVIF
+
+### فایل‌های MinIO
+
+| پیشوند | سیاست دسترسی |
+|---|---|
+| covers/ | عمومی |
+| authors/ | عمومی |
+| ebooks/ | خصوصی |
+
+دسترسی عمومی به فایل کتاب الکترونیکی نباید فعال شود.
+
+### امتیاز کتاب
+
+امتیاز و تعداد نظرات از داده‌های نظرات محاسبه می‌شوند.
+
+در صورت نبود نظر، نبود امتیاز باید در رابط کاربری و داده ساختاریافته به‌درستی مدیریت شود.
+
+### دسته‌بندی
+
+- اسلاگ دسته در سیستم یکتا است.
+- رابطه parent ساختار درختی ایجاد می‌کند.
+- فیلتر دسته می‌تواند زیرمجموعه‌ها را نیز پوشش دهد.
+- مسیر فرانت‌اند دسته می‌تواند چند بخش داشته باشد.
+
+### نمونه‌های API
+
+فایل زیر برای نمونه داده‌ها نگهداری می‌شود:
+
+[api-samples.json](api-samples.json)
+
+نمونه‌های تاریخی باید پیش از استفاده به‌عنوان Fixture یا قرارداد قطعی با Schema جاری تطبیق داده شوند.
+
+---
+
+## ۶. راهبرد رندر فرانت‌اند
+
 | صفحه | روش | دلیل |
 |---|---|---|
-| صفحه اصلی | ISR | محتوا گاهی تغییر می‌کند ولی سرعت مهم است |
-| صفحه کتاب | ISR (یا SSG) | مهم‌ترین صفحه سئو؛ با تغییر قیمت باید تازه شود |
-| صفحه نویسنده | ISR | کم‌تغییر، قابل نمایه |
-| فهرست دسته و جستجو | SSR | وابسته به فیلتر و query string |
-| سبد و حساب کاربری | CSR | شخصی است و نباید نمایه شود |
+| صفحه اصلی | ISR | کارایی و به‌روزرسانی دوره‌ای |
+| صفحه کتاب | ISR بر اساس درخواست | سرعت، SEO و تازه‌سازی اطلاعات |
+| صفحه نویسنده | SSR | اطلاعات و فیلترهای پویا |
+| صفحه ناشر | SSR | کتاب‌ها و فیلترهای وابسته به ناشر |
+| صفحه دسته‌بندی | SSR | دسته‌بندی و فیلترهای پویا |
+| صفحه جست‌وجو | SSR همراه تعامل Client | نتایج وابسته به Query String |
+| سبد خرید | CSR | داده وابسته به کاربر |
+| حساب کاربری | CSR | اطلاعات خصوصی |
+| سفارش‌ها | CSR | اطلاعات خصوصی |
+| Checkout | CSR | تعاملات فرایند خرید |
+| Sitemap | Dynamic | اطلاعات جاری بک‌اند |
+| Robots | Static | سیاست عمومی خزنده‌ها |
 
-## ۶. متغیرهای محیطی (`example.env`، بدون مقدار واقعی)
-```
-DJANGO_SETTINGS_MODULE=config.settings.development
-SECRET_KEY=change-me
-ALLOWED_HOSTS=localhost,127.0.0.1
-POSTGRES_DB=ketabkadeh  POSTGRES_USER=...  POSTGRES_PASSWORD=...  POSTGRES_HOST=db  POSTGRES_PORT=5432
-REDIS_URL=redis://redis:6379/0
-MINIO_ENDPOINT=minio:9000  MINIO_PUBLIC_URL=http://localhost:9000
-MINIO_ACCESS_KEY=...  MINIO_SECRET_KEY=...  MINIO_BUCKET=ketabkadeh
-JWT_ACCESS_MINUTES=15  JWT_REFRESH_DAYS=7
+جزئیات و دلایل انتخاب روش رندر:
+
+[rendering-strategy.md](rendering-strategy.md)
+
+---
+
+## ۷. قرارداد SEO
+
+### متادیتا
+
+صفحات عمومی باید بر اساس داده‌های API متادیتای مناسب تولید کنند.
+
+- Title
+- Meta Description
+- Canonical
+- Open Graph
+- Robots Metadata
+
+### داده ساختاریافته
+
+از JSON-LD برای صفحات مرتبط استفاده می‌شود:
+
+- Book
+- Offer
+- AggregateRating
+- BreadcrumbList
+- Organization
+
+AggregateRating فقط در شرایط مناسب و بر اساس داده واقعی نظرات تولید می‌شود.
+
+### Sitemap
+
+انواع مسیرهای عمومی:
+
+- کتاب
+- نویسنده
+- ناشر
+- دسته‌بندی
+- صفحه اصلی در Sitemap فرانت‌اند
+
+کتاب‌های غیرفعال یا غیرقابل نمایه‌شدن نباید در Sitemap قرار گیرند.
+
+نویسندگان، ناشران و دسته‌ها بر اساس شرایط تعریف‌شده در منطق Sitemap بک‌اند وارد فهرست می‌شوند.
+
+### Robots و noindex
+
+صفحات خصوصی، سبد خرید، حساب کاربری و پرداخت نباید برای نمایه‌شدن طراحی شوند.
+
+فیلترها و صفحات دارای Query String باید مطابق سیاست Canonical و noindex پروژه مدیریت شوند.
+
+noindex یک مکانیزم امنیتی یا کنترل دسترسی نیست.
+
+### تغییر مسیر 301
+
+تغییر اسلاگ کتاب، نویسنده و دسته‌بندی باید باعث هدایت دائمی نشانی قبلی شود.
+
+- جلوگیری از حلقه تغییر مسیر
+- جلوگیری از زنجیره غیرضروری
+- مدیریت بازگشت به اسلاگ قبلی
+- حفظ Query String مطابق منطق تغییر مسیر
+
+### صفحات خطا
+
+- منابع ناموجود باید پاسخ ۴۰۴ مناسب داشته باشند.
+- صفحه ۴۰۴ فارسی و سفارشی است.
+- کتاب فعال اما ناموجود باید صفحه عمومی خود را حفظ کند.
+
+### فیلدهای مدیریتی SEO
+
+- seo_title
+- seo_description
+- cover_alt
+- is_indexable
+
+مستندات تکمیلی:
+
+[seo-stage-06.md](seo-stage-06.md)
+
+---
+
+## ۸. متغیرهای محیطی
+
+فایل مرجع متغیرهای محیطی:
+
+[.env.example](../.env.example)
+
+فایل اصلی .env نباید در Git ثبت شود.
+
+### Django
+
+- DJANGO_SETTINGS_MODULE
+- SECRET_KEY
+- ALLOWED_HOSTS
+
+### PostgreSQL
+
+- POSTGRES_DB
+- POSTGRES_USER
+- POSTGRES_PASSWORD
+- POSTGRES_HOST
+- POSTGRES_PORT
+
+### Redis
+
+- REDIS_URL
+
+### MinIO
+
+- MINIO_ENDPOINT
+- MINIO_PUBLIC_URL
+- MINIO_PUBLIC_ENDPOINT
+- MINIO_ACCESS_KEY
+- MINIO_SECRET_KEY
+- MINIO_BUCKET
+- MINIO_DATA_VOLUME (اختیاری؛ نام Volume موجود برای مهاجرت یا بازیابی، در نصب تازه خالی)
+
+`MINIO_DATA_VOLUME` برای انتخاب Volume در Compose است، نه تعیین نام Bucket یا نشانی S3. فایل `.env.example` باید مقدار خالی داشته باشد.
+
+### JWT
+
+- JWT_SIGNING_KEY
+- JWT_ACCESS_MINUTES
+- JWT_REFRESH_DAYS
+- AUTH_COOKIE_SECURE
+
+### پرداخت
+
+- PAYMENT_SANDBOX_ENABLED
+
+### امنیت Production
+
+- SECURE_SSL_REDIRECT
+- SECURE_HSTS_INCLUDE_SUBDOMAINS
+- SECURE_HSTS_PRELOAD
+
+### تنظیمات فرانت‌اند
+
+- NEXT_PUBLIC_SITE_URL
+- API_INTERNAL_URL
+- USE_MOCK_API
+
+تنظیمات فرانت‌اند از پیکربندی محیط اجرای Next.js و Docker Compose دریافت می‌شوند.
+
+در محیط توسعه واقعی پروژه:
+
+```env
 NEXT_PUBLIC_SITE_URL=http://localhost
 API_INTERNAL_URL=http://backend:8000/api/v1
+USE_MOCK_API=false
 ```
 
-## ۷. پورت‌ها و مسیریابی Nginx
-| سرویس | پورت |
+این مقادیر حاوی کلید محرمانه نیستند.
+
+---
+
+## ۹. محیط‌های اجرایی
+
+| محیط | فایل تنظیمات |
 |---|---|
-| nginx | 80 (ورودی اصلی) |
-| frontend (Next.js) | 3000 (داخلی) |
-| backend (Django/gunicorn) | 8000 (داخلی) |
-| postgres / redis | 5432 / 6379 (داخلی) |
-| minio (pgsty/silo) API / console | 9000 / 9001 |
+| Development | config/settings/development.py |
+| Staging | config/settings/staging.py |
+| Production | config/settings/production.py |
 
-`/` ← frontend · `/api/` و `/admin/` ← backend.
+### Development
 
-## ۸. قوانین کار
-1. هر پوشه یک مالک: `backend/` فقط چت بک‌اند، `frontend/` فقط چت فرانتاند.
-2. تغییر API: اول این فایل، بعد هر دو طرف.
-3. هر مرحله با commit کوچک و پیام روشن (`feat:`, `fix:`, `docs:`, `test:`).
-4. استفاده از AI و کتابخانه‌ها در `docs/AI_LOG.md` و README ثبت شود.
+- DEBUG فعال
+- امکان HTTP محلی
+- پرداخت آزمایشی فعال
+- مناسب توسعه و آزمون
 
-## ۹. انحراف از سند استاد (باید در README هم بیاید)
-| تغییر | دلیل |
+### Staging
+
+- DEBUG غیرفعال
+- پرداخت آزمایشی قابل تنظیم
+- کوکی امن مطابق تنظیمات محیط
+
+### Production
+
+- DEBUG غیرفعال
+- کوکی‌های امن
+- HTTPS Redirect به‌صورت پیش‌فرض
+- HSTS یک‌ساله
+- تنظیم اختیاری HSTS زیردامنه‌ها
+- تنظیم اختیاری HSTS Preload
+- کنترل حداقل طول کلید JWT
+- پرداخت آزمایشی غیرفعال
+
+HSTS Preload تنها زمانی مجاز است که سیاست includeSubDomains نیز فعال باشد.
+
+تنظیمات سه محیط با Django System Check بررسی شده‌اند.
+
+بررسی امنیتی Production با کلیدهای موقت تصادفی و فعال بودن تنظیمات کامل HSTS بدون هشدار انجام شده است.
+
+این آزمون معادل استقرار مستقل و واقعی Production نیست.
+
+پیکربندی Compose فعلی عمدتاً برای توسعه محلی است. استقرار مستقل Staging و Production نیازمند پیکربندی محیط، سرویس‌ها، Volumeها و HTTPS جداگانه است.
+
+---
+
+## ۱۰. پورت‌ها و مسیریابی Nginx
+
+| سرویس | پورت | نوع دسترسی |
+|---|---|---|
+| Nginx | 80 | ورودی اصلی |
+| Next.js | 3000 | داخلی |
+| Django/Gunicorn | 8000 | داخلی |
+| PostgreSQL | 5432 | داخلی |
+| Redis | 6379 | داخلی |
+| MinIO API | 9000 | عمومی در توسعه |
+| MinIO Console | 9001 | عمومی در توسعه |
+| web-prod | 3001 | ارزیابی Build فرانت‌اند |
+
+### مسیریابی اصلی
+
+- `/` به فرانت‌اند
+- `/api/` به بک‌اند
+- `/admin/` به Django Admin
+
+سرویس web-prod در Profile مربوط به audit تعریف شده و برای بررسی Build عملیاتی فرانت‌اند استفاده می‌شود.
+
+این سرویس به بک‌اند محلی متصل است و معادل استقرار کامل Production نیست.
+
+---
+
+## ۱۱. تصمیم‌های مربوط به زیرساخت
+
+### PostgreSQL
+
+پایگاه داده رابطه‌ای اصلی پروژه است.
+
+اطلاعات پایدار در Docker Volume نگهداری می‌شوند.
+
+### Redis
+
+برای کش و پشتیبانی از محدودسازی نرخ درخواست استفاده می‌شود.
+
+### MinIO
+
+برای ذخیره‌سازی تصاویر و فایل‌های کتاب الکترونیکی استفاده می‌شود.
+
+دریافت Image قبلی `minio/minio:latest` در CI با خطای دسترسی مواجه شد. راهکار فعلی در محیط محلی و CI ساخت MinIO از نسخه مشخص کد منبع upstream است:
+
+| جزء | مقدار |
 |---|---|
-| افزودن `Book.cover_alt` و `Book.updated_at` | الزام «متن جایگزین تصویر» در پنل و `lastmod` در sitemap |
-| افزودن `created_at` به `Book` | مرتب‌سازی «جدیدترین» |
-| ایمیج MinIO: `pgsty/silo` (فورک جامعه‌ی MinIO) به‌جای `minio/minio` | در سپتامبر ۲۰۲۶ شرکت MinIO ایمیج‌های رسمی را از Docker Hub حذف کرد (`pull access denied`). فورک با همان API سازگار با S3 و همان متغیرهای `MINIO_*` است. **باید به استاد اطلاع داده شود.** |
-| ساخت bucket با اسکریپت `backend/scripts/create_bucket.py` (boto3) به‌جای ایمیج `minio/mc` | ایمیج `minio/mc` هم حذف شده است |
-| `Book`: افزودن `cover_alt`، `cover_width`، `cover_height` (طول و عرض برای جلوگیری از CLS)، `created_at`، `updated_at`؛ `slug` با نویسه‌ی فارسی (`allow_unicode`) و خودکار از عنوان | الزام‌های سئو و کارایی |
-| `Book.published_year` = **سال شمسی** انتشار (عدد صحیح) | کتاب‌های ایرانی سال شمسی دارند؛ تاریخ واقعی (UTC) نیست |
-| `SlugRedirect` در اپ `seo` (طبق ساختار استاد)؛ ثبت خودکار با سیگنال هنگام تغییر اسلاگ `Book` و `Author`، بدون زنجیره و بدون حلقه | الزام هدایت ۳۰۱؛ تغییر اسلاگ دسته‌بندی هنوز هدایت نمی‌سازد |
-| اسلاگ `Category` در کل سیستم یکتاست و درخت با `parent` ساخته می‌شود (بدون `django-mptt`) | ساده‌تر و قابل‌توضیح در دفاع؛ عمق دسته‌ها کم است |
-| قیدهای `Edition`: هر `(book, format)` یکتا؛ چاپی حتماً `stock` دارد؛ الکترونیکی `stock` ندارد (قید در پایگاه داده) | اجرای قاعده‌ی «موجودی فقط برای نسخه‌ی چاپی معنا دارد» |
-| `Edition.in_stock`: چاپی ⇐ `stock > 0`؛ الکترونیکی ⇐ `file_key` پر باشد | کتاب ناموجود صفحه می‌ماند و فقط دکمه‌ی خرید غیرفعال می‌شود |
-| جلد و عکس‌ها با لینک عمومی بدون امضا و سیاست bucket فقط برای `covers/*` و `authors/*` | لینک امضادار منقضی می‌شود و برای `og:image` و کش مناسب نیست؛ فایل‌های الکترونیکی خصوصی می‌مانند |
+| نسخه منبع | `RELEASE.2025-10-15T17-29-55Z` |
+| Dockerfile محلی | `minio/Dockerfile` |
+| Image محلی | `ketabkadeh/minio:RELEASE.2025-10-15T17-29-55Z` |
+| Base Image مرحله ساخت | `golang:1.24-bookworm` |
+| Base Image مرحله اجرا | `debian:bookworm-slim` |
+| مسیر داده در کانتینر | `/data` |
+| سیاست Compose | `pull_policy: build` |
+
+در Dockerfile، باینری با `go install` و `CGO_ENABLED=0` ساخته و همراه گواهی‌های CA به Image اجرا منتقل می‌شود. در CI نیز همان نسخه منبع با Go ساخته و مستقیماً اجرا می‌شود؛ CI قبلی ساخت همین Dockerfile محلی را آزمایش نکرده است.
+
+خروجی `minio --version` برای باینری محلی ساخته‌شده با `go install` برابر `DEVELOPMENT.GOGET` بود؛ این خروجی نام Release رسمی باینری توزیع‌شده upstream نیست. نسخه منبع از آرگومان Build و لاگ دریافت کد تعیین می‌شود. ابزار `mc` در Image جدید نصب نشده است.
+
+```bash
+docker compose up -d --build
+```
+
+ساخت Image محلی موفق بود، اما در تلاش‌های اولیه دریافت برخی وابستگی‌های Go با خطای 403 مواجه شد و آخرین Build موفق از کش استفاده کرد. Base Imageها با Digest ثابت نشده‌اند. ساخت کامل بدون کش روی سیستم تازه و بازتولید بایت‌به‌بایت Image هنوز تأیید نشده است. اتصال به منابع وابستگی‌ها و Registryهای Base Image همچنان لازم است.
+
+### Volume پایدار و مهاجرت MinIO
+
+کلید Volume در Compose جدید `miniodata_v2` است:
+
+```yaml
+volumes:
+  miniodata_v2:
+    name: "${MINIO_DATA_VOLUME:-${COMPOSE_PROJECT_NAME}_miniodata_v2}"
+```
+
+برای نصب تازه، مقدار `MINIO_DATA_VOLUME` در `.env` خالی باشد تا Compose یک Volume متناسب با نام پروژه بسازد. برای محیط دارای داده، ابتدا Volume موجود و نسخه پشتیبان معتبر بررسی شوند؛ تغییر نام Volume ممکن است باعث اتصال به فضای ذخیره‌سازی خالی شود.
+
+نتیجه مهاجرت ثبت‌شده در ۹ دسامبر ۲۰۲۶:
+
+| آزمون | نتیجه |
+|---|---|
+| پشتیبان‌گیری و بازیابی روی Volume مستقل | موفق؛ محتوای فایل‌ها پس از بازیابی یکسان بود |
+| مقایسه اشیای Bucket | هر ۸ شیء از نظر نام، اندازه و SHA-256 منطبق |
+| سیاست Bucket | منطبق |
+| متادیتای منتخب اشیا | منطبق: ContentType، ContentLength، ContentDisposition، ContentEncoding، CacheControl و Metadata |
+| ناسازگاری تنظیمات LDAP | کلید قدیمی `sts_trusted_proxies`؛ Reset تنظیم LDAP فقط روی نسخه آزمایشی و Restart موفق |
+| آزمون مستقل ذخیره‌ساز جدید | سلامت، ساخت Bucket، آپلود، دانلود، لینک امضاشده، دسترسی عمومی جلد و خصوصی بودن ebook موفق |
+| جایگزینی سرویس اصلی | Health Check موفق؛ دسترسی بک‌اند به ۸ شیء، نمایش جلد، دریافت نمونه EPUB و ورود Console بررسی شدند |
+
+Volume اولیه `ketabkadeh_miniodata` و Image قبلی حفظ شده‌اند. در محیط توسعه فعلی، `.env` به Volume مهاجرت‌یافته `ketabkadeh_miniodata_upgrade_test` اشاره می‌کند. این نام فقط مربوط به مهاجرت فعلی است و نباید پیش‌فرض نصب‌های جدید باشد. آرشیو پشتیبان در `%USERPROFILE%\ketabkadeh-backups\miniodata-20261209.tar.gz` خارج از Git نگهداری شده است.
+
+هشدار Compose درباره Volume ایجادشده خارج از Compose در مهاجرت فعلی مشاهده شد. این هشدار به‌تنهایی به معنای خرابی داده نیست؛ نام Volume و اتصال سرویس باید پیش از هر تغییر بررسی شوند. تعریف Volume فعلی امکان ایجاد خودکار Volume در نصب تازه را حفظ می‌کند.
+
+### قرارداد پشتیبان‌گیری و بازیابی
+
+- پیش از مهاجرت، نوشتن داده در ذخیره‌ساز متوقف شود و نسخه پشتیبان خواندنی از Volume اصلی تهیه و بررسی شود.
+- بازیابی ابتدا در Volume مستقل و با سرویس آزمایشی انجام شود، نه روی داده اصلی.
+- اشیا، هش‌ها، سیاست دسترسی، متادیتا و دسترسی برنامه پیش از جایگزینی مقایسه شوند.
+- Reset تنظیم LDAP صرفاً در صورت مشاهده ناسازگاری مشابه و پس از بررسی نیازهای احراز هویت انجام شود.
+- قبل از تغییر مسیر Volume اصلی، نوشتن داده متوقف و تطابق نهایی بررسی شود؛ سپس سلامت، دسترسی API، جلدها و دانلود بررسی شوند.
+- Volume و Image قبلی و نسخه پشتیبان حذف نشوند. پس از نوشتن اطلاعات جدید روی Volume مهاجرت‌یافته، بازگشت به نسخه قدیمی بدون همگام‌سازی داده می‌تواند باعث از دست رفتن تغییرات جدید شود. بازگشت همچنین مستلزم هماهنگی رکوردهای PostgreSQL و اشیای MinIO است.
+- از `docker compose down -v`، حذف Volume یا پاک‌سازی عمومی داده‌ها در محیط دارای اطلاعات مهم خودداری شود.
+- پشتیبان ثبت‌شده مربوط به MinIO است؛ جایگزین پشتیبان مستقل و هماهنگ PostgreSQL نیست. نسخه پشتیبان می‌تواند حاوی داده خصوصی باشد و نباید در Git منتشر شود.
+
+راهنمای اجرایی نصب و مهاجرت در [README](../README.md) نیز آمده است.
+
+### ایجاد Bucket
+
+اسکریپت:
+
+```text
+backend/scripts/create_bucket.py
+```
+
+برای ایجاد Bucket و تنظیم سیاست دسترسی فایل‌ها استفاده می‌شود.
+
+تصاویر عمومی و فایل‌های الکترونیکی خصوصی باید از طریق سیاست دسترسی مناسب تفکیک شوند.
+
+---
+
+## ۱۲. امنیت و حریم خصوصی
+
+- استفاده از مدل کاربر سفارشی
+- استفاده از Argon2 برای هش گذرواژه
+- نگهداری JWT در کوکی HttpOnly
+- محافظت CSRF
+- محدودسازی نرخ درخواست
+- کنترل مالکیت سفارش‌ها
+- کنترل مالکیت مجوز دانلود
+- اعتبارسنجی سمت سرور
+- جلوگیری از انتشار شماره موبایل در نظرات
+- جلوگیری از کش پاسخ خصوصی دانلود
+- عدم ثبت فایل .env در Git
+- استفاده از کلیدهای مستقل و امن برای محیط عملیاتی
+
+سیاست امنیت Production باید با شرایط واقعی دامنه و HTTPS هماهنگ شود.
+
+---
+
+## ۱۳. کنترل کیفیت و آزمون
+
+### آزمون بک‌اند
+
+```bash
+docker compose exec backend pytest -q
+```
+
+نتیجه ثبت‌شده پیش از مهاجرت MinIO:
+
+```text
+135 passed in 27.58s
+```
+
+نتیجه اجرای کامل آزمون‌ها در محیط مستقل Clean Test پس از مهاجرت:
+
+```text
+135 passed in 32.73s
+```
+
+### آزمون راه‌اندازی مستقل با داده‌های خالی (Clean Test)
+
+آزمون ۹ دسامبر ۲۰۲۶ با نام پروژه `ketabkadeh-clean` و فایل مکمل `docker-compose.clean-test.yml` انجام شد. محیط آزمایشی، شبکه و Volumeهای پایگاه داده و MinIO مستقل داشت؛ فایل `.env` و سورس میزبان با محیط اصلی مشترک بودند.
+
+| جزء | مقدار |
+|---|---|
+| شبکه | `ketabkadeh-clean_default` |
+| Volume PostgreSQL | `ketabkadeh-clean_pgdata` |
+| Volume MinIO | `ketabkadeh_clean_miniodata_v2` |
+| فروشگاه آزمایشی | `http://localhost:18080` |
+| MinIO API آزمایشی | `http://localhost:19000` |
+| MinIO Console آزمایشی | `http://localhost:19001` |
+
+دستورهای آزمون ثبت‌شده از ریشه مخزن (با Imageهای پایه موجود) به ترتیب زیر بودند. پیش از اجرای مجدد برای آزمون از صفر باید نبود Volumeهای آزمایشی قبلی یا استفاده از Volumeهای خالی مستقل تأیید شود. نام پروژه و هر دو فایل Compose در تمام دستورها حفظ شوند.
+
+```cmd
+docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean-test.yml config --quiet
+docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean-test.yml up -d --no-build --pull never db redis minio
+docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean-test.yml up -d --build --no-deps backend
+docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean-test.yml logs --no-color backend
+docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean-test.yml exec backend python -c "import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/',timeout=10); print('HTTP Status:',r.status); print(r.read().decode()); assert r.status==200"
+docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean-test.yml up -d --build --no-deps frontend nginx
+docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean-test.yml exec backend pytest -q
+docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean-test.yml down
+```
+
+| مرحله | نتیجه ثبت‌شده |
+|---|---|
+| ایجاد فایل Compose آزمایشی | موفق |
+| اعتبارسنجی Compose | موفق |
+| تأیید نبود Volumeهای آزمایشی پیش از اجرا | موفق |
+| راه‌اندازی زیرساخت و ایجاد Volumeهای مستقل | موفق |
+| ساخت Bucket، Migrationها، collectstatic و Gunicorn | موفق |
+| سلامت API | HTTP 200 و `{"status": "ok"}` |
+| فرانت‌اند و Nginx | نمایش کاتالوگ خالی فارسی و RTL در مرورگر |
+| تست‌های بک‌اند | ۱۳۵ از ۱۳۵، در ۳۲٫۷۳ ثانیه |
+| جمع‌آوری | حذف ۶ کانتینر و شبکه آزمایشی بدون حذف Volumeها |
+
+هر ۹ مرحله برنامه‌ریزی‌شده تکمیل شدند. این آزمون، راه‌اندازی با داده‌های خالی را تأیید می‌کند، نه نصب کاملاً بدون کش. وابستگی‌های Python و npm از کش استفاده کردند و فایل‌های استاتیک میزبان از قبل وجود داشتند. آزمون رابط کاربری با کاتالوگ خالی انجام شد، نه یک خرید کامل در محیط آزمایشی. Volumeهای آزمایشی با دستور `down` باقی مانده‌اند؛ اجرای مجدد با همین Volumeها لزوماً از صفر نیست.
+
+### بررسی سبک کد
+
+```bash
+docker compose exec backend ruff check .
+docker compose exec backend ruff format --check .
+```
+
+آخرین نتیجه:
+
+- بدون خطای Ruff
+- ۸۷ فایل مطابق قالب‌بندی
+
+### بررسی TypeScript
+
+```bash
+docker compose exec frontend npx tsc --noEmit
+```
+
+### بررسی ESLint
+
+```bash
+docker compose exec frontend npx eslint . --max-warnings=0
+```
+
+### بررسی وابستگی‌های فرانت‌اند
+
+```bash
+docker compose exec frontend npm audit
+```
+
+### بررسی OpenAPI
+
+```bash
+docker compose exec backend python manage.py spectacular --validate --fail-on-warn --file /tmp/ketabkadeh-schema.yml
+```
+
+آخرین تولید و اعتبارسنجی Schema بدون خطا و هشدار انجام شد.
+
+### عملیات مستندشده Swagger
+
+| دسته | تعداد |
+|---|---:|
+| Accounts | 7 |
+| Authors | 1 |
+| Books | 2 |
+| Cart | 5 |
+| Categories | 2 |
+| Downloads | 1 |
+| Orders | 4 |
+| Payments | 3 |
+| Publishers | 1 |
+| Reviews | 2 |
+| SEO | 2 |
+| مجموع | 30 |
+
+وجود مستندات Swagger به معنای آزمون مستقل تمام عملیات از داخل رابط Swagger نیست.
+
+### GitHub Actions
+
+آخرین اجرای موفق ثبت‌شده:
+
+- Workflow Run: 28
+- Commit: a3db605
+- وضعیت: Succeeded
+
+در CI، MinIO از نسخه منبع مشخص با Go ساخته می‌شود. تغییرات جاری Dockerfile، Compose و مستندات هنوز Push نشده‌اند و اجرای جدید CI برای آن‌ها ثبت نشده است.
+
+مخزن:
+
+https://github.com/rzaw00o-byte/ketabkadeh/actions
+
+---
+
+## ۱۴. معیارهای کارایی
+
+حداقل موردنیاز دانشگاه:
+
+- Lighthouse Performance: 90
+- Lighthouse SEO: 90
+
+آخرین آزمون ثبت‌شده صفحه کتاب در موبایل با Build عملیاتی فرانت‌اند:
+
+| معیار | نتیجه |
+|---|---:|
+| Performance | 97 |
+| Accessibility | 100 |
+| Best Practices | 96 |
+| SEO | 100 |
+| FCP | 0.8 s |
+| LCP | 2.7 s |
+| TBT | 30 ms |
+| CLS | 0 |
+| Speed Index | 0.8 s |
+
+این نتایج مربوط به آزمون انجام‌شده در ۸ دسامبر ۲۰۲۶ هستند.
+
+گزارش‌های Lighthouse در پوشه زیر نگهداری می‌شوند:
+
+[lighthouse](lighthouse/)
+
+پس از تغییرات مؤثر بر صفحات، آزمون باید مجدداً اجرا شود.
+
+---
+
+## ۱۵. قوانین توسعه و نگهداری
+
+1. تغییر قرارداد API باید همراه با هماهنگی بک‌اند و فرانت‌اند باشد.
+2. پس از تغییر مدل داده، Migration مناسب ایجاد شود.
+3. پس از تغییر منطق اصلی، آزمون مرتبط اجرا شود.
+4. پس از تغییر API، OpenAPI Schema اعتبارسنجی شود.
+5. کد TypeScript باید با strict mode سازگار باشد.
+6. سبک کد بک‌اند با Ruff بررسی شود.
+7. تغییرات در Commitهای قابل‌فهم و تدریجی ثبت شوند.
+8. اطلاعات محرمانه نباید در Commit قرار گیرند.
+9. پیش از ارسال تغییرات حساس، بررسی Gitleaks انجام شود.
+10. مستندات باید با وضعیت واقعی پروژه هماهنگ باشند.
+11. حذف Volumeها یا اطلاعات پایدار بدون بررسی و نسخه پشتیبان انجام نشود.
+12. قابلیت آزمایش‌نشده نباید به‌عنوان قابلیت تأییدشده معرفی شود.
+
+پیشوندهای پیشنهادی Commit:
+
+- feat:
+- fix:
+- docs:
+- test:
+- refactor:
+- ci:
+- chore:
+
+---
+
+## ۱۶. تصمیم‌های فنی و تفاوت با طرح اولیه
+
+| تصمیم | دلیل |
+|---|---|
+| استفاده از Django ORM | هماهنگی با معماری Django و مدیریت Migration |
+| استفاده از DRF | جداسازی API و منطق تجاری از فرانت‌اند |
+| استفاده از SimpleJWT | احراز هویت متناسب با بک‌اند Django |
+| استفاده از Argon2 | هش امن گذرواژه |
+| تفکیک Book و Edition | قیمت، موجودی و فایل مستقل برای نسخه‌ها |
+| افزودن cover_alt | دسترس‌پذیری و SEO |
+| افزودن ابعاد تصویر جلد | کاهش تغییر چیدمان و CLS |
+| افزودن created_at | مرتب‌سازی کتاب‌های جدید |
+| افزودن updated_at | تازه‌سازی اطلاعات و Sitemap |
+| استفاده از Slug فارسی | خوانایی URL برای کاربران فارسی‌زبان |
+| استفاده از SlugRedirect | حفظ دسترسی و اعتبار URL قدیمی |
+| استفاده از parent در Category | پیاده‌سازی ساده دسته‌بندی درختی |
+| یکتایی کتاب و نوع Edition | جلوگیری از نسخه‌های تکراری |
+| ذخیره سال انتشار شمسی | هماهنگی با اطلاعات کتاب‌های ایرانی |
+| عمومی بودن تصاویر جلد | امکان کش و استفاده در Open Graph |
+| خصوصی بودن فایل الکترونیکی | حفاظت از فایل خریداری‌شده |
+| ایجاد Bucket با اسکریپت Python | خودکارسازی راه‌اندازی ذخیره‌ساز |
+| Build نسخه مشخص MinIO در Compose و CI | رفع وابستگی به Image قبلی؛ نیازمند دسترسی به منابع Build |
+| Volume مستقل برای مهاجرت MinIO | حفظ داده اولیه و امکان مقایسه پیش از جایگزینی |
+| Compose مکمل Clean Test | آزمون با PostgreSQL و MinIO مستقل بدون حذف داده اصلی |
+| افزودن صفحه ناشر | تکمیل صفحات عمومی کاتالوگ |
+| استفاده از SSR برای ناشر و نویسنده | پشتیبانی از اطلاعات و فیلترهای پویا |
+| حذف شماره موبایل از نظرات عمومی | رعایت حریم خصوصی |
+| محدودیت صدور لینک دانلود | کنترل دسترسی به فایل الکترونیکی |
+| پرداخت شبیه‌سازی‌شده | اجرای پروژه بدون تراکنش مالی واقعی |
+
+سال انتشار شمسی یک مقدار عددی مربوط به اطلاعات کتاب است و با تاریخ و زمان ذخیره‌شده در UTC تفاوت دارد.
+
+هر تفاوت جدید با طرح دانشگاه باید در مستندات ثبت و در صورت تغییر دامنه پروژه با استاد هماهنگ شود.
+
+---
+
+## ۱۷. استفاده از هوش مصنوعی
+
+در توسعه کتاب‌کده از ChatGPT به‌عنوان ابزار کمکی استفاده شده است.
+
+زمینه‌های استفاده:
+
+- تحلیل ساختار پروژه
+- پیشنهاد کد
+- رفع خطاها
+- توسعه آزمون‌ها
+- تکمیل Swagger
+- بهبود امنیت
+- بهینه‌سازی SEO
+- تحلیل Lighthouse
+- مستندسازی
+
+استفاده از هوش مصنوعی در README نیز ذکر می‌شود.
+
+توسعه‌دهنده باید بتواند کدها و تصمیم‌های فنی پروژه را در جلسه دفاع توضیح دهد.
+
+---
+
+## ۱۸. موارد باقی‌مانده برای تحویل
+
+- تطبیق نهایی مسیرهای API در README با OpenAPI Schema جاری
+- بررسی نهایی نمایش ERD موجود و Mermaid در GitHub
+- بررسی نمونه‌های قدیمی API
+- آزمون ساخت کامل Imageها بدون کش روی سیستم تازه؛ آزمون راه‌اندازی با Volumeهای جدید تکمیل شده است
+- Commit و Push تغییرات جاری و تأیید اجرای جدید CI
+- مستندسازی یا آزمون اجرای مستقل محیط‌ها
+- بررسی نهایی گزارش Lighthouse برای انتشار در Git
+- بازبینی داده‌های نمایشی فروشگاه
+- تکمیل گزارش دانشگاه
+- آماده‌سازی اسلاید و ویدیوی ارائه
+
+---
+
+## ۱۹. منابع داخلی پروژه
+
+- [README](../README.md)
+- [ERD](ERD.md)
+- [Dockerfile MinIO](../minio/Dockerfile)
+- [Compose آزمایشی](../docker-compose.clean-test.yml)
+- [نمونه تنظیمات محیطی](../.env.example)
+- [وضعیت پروژه](STATE.md)
+- [نمونه‌های API](api-samples.json)
+- [راهبرد رندر](rendering-strategy.md)
+- [مستندات SEO](seo-stage-06.md)
+- [گزارش‌های Lighthouse](lighthouse/)
+
+---
+
+کتاب‌کده — قرارداد فنی پروژه
