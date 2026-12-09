@@ -1,6 +1,33 @@
 
 import type { NextConfig } from "next";
 
+const MINIO_BUCKET =
+  process.env.NEXT_PUBLIC_MINIO_BUCKET || "ketabkadeh";
+
+const MINIO_PUBLIC_URL =
+  process.env.NEXT_PUBLIC_MINIO_PUBLIC_URL ||
+  "http://localhost:9000";
+
+const MINIO_INTERNAL_URL = "http://minio:9000";
+
+const API_INTERNAL_URL = (
+  process.env.API_INTERNAL_URL ||
+  "http://backend:8000/api/v1"
+).replace(/\/+$/, "");
+
+const publicUrl = new URL(MINIO_PUBLIC_URL);
+
+if (
+  publicUrl.protocol !== "http:" &&
+  publicUrl.protocol !== "https:"
+) {
+  throw new Error("Invalid MinIO public URL protocol.");
+}
+
+if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(MINIO_BUCKET)) {
+  throw new Error("Invalid MinIO bucket name.");
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
@@ -13,16 +40,17 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       {
-        protocol: "http",
-        hostname: "localhost",
-        port: "9000",
-        pathname: "/ketabkadeh/**",
+        protocol:
+          publicUrl.protocol === "https:" ? "https" : "http",
+        hostname: publicUrl.hostname,
+        port: publicUrl.port,
+        pathname: `/${MINIO_BUCKET}/covers/**`,
       },
       {
         protocol: "http",
         hostname: "minio",
         port: "9000",
-        pathname: "/ketabkadeh/**",
+        pathname: `/${MINIO_BUCKET}/covers/**`,
       },
     ],
 
@@ -35,18 +63,16 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/v1/:path*/",
-        destination:
-          "http://backend:8000/api/v1/:path*/",
+        destination: `${API_INTERNAL_URL}/:path*/`,
       },
       {
         source: "/api/v1/:path*",
-        destination:
-          "http://backend:8000/api/v1/:path*/",
+        destination: `${API_INTERNAL_URL}/:path*/`,
       },
       {
         source: "/media/covers/:path*",
         destination:
-          "http://minio:9000/ketabkadeh/covers/:path*",
+          `${MINIO_INTERNAL_URL}/${MINIO_BUCKET}/covers/:path*`,
       },
     ];
   },

@@ -2,9 +2,9 @@
 
 فروشگاه دانشگاهی کتاب چاپی و الکترونیکی با معماری Headless، رابط فارسی و تمرکز بر فرانت‌اند، SEO و کارایی.
 
-[قرارداد فنی](docs/CONTRACT.md) · [ERD](docs/ERD.md) · [راهبرد رندر](docs/rendering-strategy.md) · [مستندات SEO](docs/seo-stage-06.md) · [GitHub Actions](https://github.com/rzaw00o-byte/ketabkadeh/actions)
+[قرارداد فنی](docs/CONTRACT.md) · [ERD](docs/ERD.md) · [راهنمای محیط‌های اجرایی](docs/ENVIRONMENTS.md) · [راهبرد رندر](docs/rendering-strategy.md) · [مستندات SEO](docs/seo-stage-06.md) · [GitHub Actions](https://github.com/rzaw00o-byte/ketabkadeh/actions)
 
-آخرین نتایج اعتبارسنجی ثبت‌شده: ۹ دسامبر ۲۰۲۶. این مستند وضعیت توسعه و آزمون‌های انجام‌شده را توضیح می‌دهد؛ ادعای استقرار عمومی یا آمادگی کامل برای فروش واقعی ندارد.
+آخرین به‌روزرسانی مستند: ۱۰ دسامبر ۲۰۲۶. آزمون‌های نهایی محلی در بازه ۹ تا ۱۰ دسامبر ۲۰۲۶ انجام شدند. این مستند وضعیت توسعه و آزمون‌های انجام‌شده را توضیح می‌دهد؛ ادعای استقرار عمومی یا آمادگی کامل برای فروش واقعی ندارد.
 
 ## ۱. معرفی و امکانات
 
@@ -51,7 +51,7 @@ flowchart TD
     U -.->|Presigned download| M
 ```
 
-Next.js به پایگاه داده متصل نمی‌شود و داده‌ها را از API دریافت می‌کند. Django مسئول احراز هویت، اعتبارسنجی، کنترل مالکیت، قیمت، موجودی و سفارش است. Nginx مسیرهای عمومی را به فرانت‌اند و API و پنل مدیریت را به بک‌اند هدایت می‌کند. تصاویر جلد از مسیر واسط فرانت‌اند قابل بهینه‌سازی‌اند؛ فایل‌های خصوصی کتاب با لینک امضاشده ارائه می‌شوند.
+Next.js به پایگاه داده متصل نمی‌شود و داده‌ها را از API دریافت می‌کند. Django مسئول احراز هویت، اعتبارسنجی، کنترل مالکیت، قیمت، موجودی و سفارش است. Nginx مسیرهای عمومی را به فرانت‌اند و API و پنل مدیریت را به بک‌اند هدایت می‌کند. تصاویر جلد از مسیر واسط فرانت‌اند قابل بهینه‌سازی‌اند؛ فایل‌های خصوصی کتاب با لینک امضاشده ارائه می‌شوند. نمودار بالا نمای کلی Development است؛ در Production محلی، TLS در Nginx خاتمه می‌یابد، Next.js از مسیر داخلی `http://nginx:8080/api/v1` به API متصل می‌شود و مرورگر برای دانلود امضاشده از پورت HTTPS ذخیره‌ساز روی Nginx استفاده می‌کند. پایگاه داده، Redis، بک‌اند، فرانت‌اند و MinIO مستقیماً روی پورت میزبان منتشر نمی‌شوند.
 
 ## ۴. ساختار مخزن
 
@@ -81,12 +81,15 @@ ketabkadeh/
 │   ├── components/
 │   ├── lib/api/
 │   ├── lib/seo/
+│   ├── lib/cover.ts
 │   ├── public/
 │   ├── next.config.ts
 │   └── Dockerfile
 ├── docs/
 │   ├── CONTRACT.md
 │   ├── ERD.md
+│   ├── ENVIRONMENTS.md
+│   ├── create_env.py
 │   ├── STATE.md
 │   ├── api-samples.json
 │   ├── rendering-strategy.md
@@ -94,12 +97,17 @@ ketabkadeh/
 │   └── lighthouse/
 ├── minio/
 │   └── Dockerfile
-├── nginx/nginx.conf
+├── nginx/
+│   ├── nginx.conf
+│   ├── nginx.staging.conf
+│   └── nginx.production.conf
 ├── .github/workflows/ci.yml
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
 ├── docker-compose.clean-test.yml
+├── docker-compose.staging.yml
+├── docker-compose.production.yml
 └── README.md
 ```
 
@@ -172,7 +180,16 @@ docker run --rm ketabkadeh/minio:RELEASE.2025-10-15T17-29-55Z --version
 
 خروجی نسخه باینری ساخته‌شده با `go install` در آزمون محلی `DEVELOPMENT.GOGET` بود؛ این خروجی نام Release رسمی باینری توزیع‌شده upstream نیست. نسخه منبع از آرگومان Build و لاگ دریافت کد تعیین می‌شود. در Image جدید ابزار `mc` نصب نشده است؛ عملیات مدیریتی را با Console یا یک MinIO Client سازگار و جداگانه انجام دهید.
 
-**محدودیت راه‌اندازی:** ساخت محلی Image نهایتاً موفق شد، اما دریافت بعضی وابستگی‌ها در تلاش‌های اولیه با خطای 403 مواجه بود و آخرین Build موفق از کش استفاده کرد. آزمون راه‌اندازی با Volumeهای خالی موفق است؛ ساخت کامل بدون کش روی سیستم تازه هنوز تأیید نشده است. Base Imageها نیز با Digest ثابت نشده‌اند. نسخه منبع مشخص است، اما بازتولید بایت‌به‌بایت Image تضمین نمی‌شود. دسترسی شبکه به Registryهای Base Image و منابع وابستگی Go، Python و npm همچنان ضروری است.
+### آزمون ساخت بدون کش MinIO
+
+```bash
+docker build --no-cache -t ketabkadeh/minio:clean-build-test ./minio
+docker run --rm ketabkadeh/minio:clean-build-test --version
+```
+
+ساخت جداگانه MinIO بدون کش لایه‌های Build در آزمون محلی موفق بود (۱۰ مرحله، حدود ۵۴۵٫۶ ثانیه). باینری `DEVELOPMENT.GOGET` با Go 1.24.13 گزارش شد. Image آزمایشی با فضای موقت tmpfs و پورت‌های مستقل اجرا شد و Health Check پاسخ 200 داد. کانتینر آزمایشی متوقف شد. این آزمون به Volumeهای اصلی دست نزد.
+
+**محدودیت راه‌اندازی:** دریافت بعضی وابستگی‌ها در تلاش‌های اولیه با خطای 403 مواجه بود. ساخت بدون کش MinIO روی همین سیستم موفق شد، اما Base Imageها از قبل موجود بودند و با Digest ثابت نشده‌اند. این نتیجه به معنی بازتولید بایت‌به‌بایت، ساخت کامل همه Imageها بدون کش روی ماشین تازه یا آزمون مهاجرت داده‌ها با همین Image آزمایشی نیست. دسترسی شبکه به Registryهای Base Image و منابع وابستگی Go، Python و npm همچنان ضروری است.
 
 ### مهاجرت، پشتیبان‌گیری و حفظ داده‌های MinIO
 
@@ -251,7 +268,7 @@ curl http://localhost/api/v1/health/
 
 ## ۶. تنظیمات محیطی
 
-مرجع نمونه: [.env.example](.env.example). این فایل مقادیر غیرمحرمانه نمونه دارد؛ `.env` واقعی نباید ثبت شود.
+مرجع نمونه: [.env.example](.env.example). این فایل مقادیر غیرمحرمانه نمونه دارد. برای Staging و Production از [اسکریپت تولید تنظیمات](docs/create_env.py) و [راهنمای محیط‌ها](docs/ENVIRONMENTS.md) استفاده کنید. فایل‌های `.env`، `staging.env` و `production.env` واقعی نباید ثبت شوند.
 
 | گروه | متغیرها |
 |---|---|
@@ -262,6 +279,8 @@ curl http://localhost/api/v1/health/
 | JWT | JWT_SIGNING_KEY، JWT_ACCESS_MINUTES، JWT_REFRESH_DAYS، AUTH_COOKIE_SECURE |
 | پرداخت | PAYMENT_SANDBOX_ENABLED |
 | HTTPS و HSTS | SECURE_SSL_REDIRECT، SECURE_HSTS_INCLUDE_SUBDOMAINS، SECURE_HSTS_PRELOAD |
+| مسیر گواهی محلی | PRODUCTION_TLS_DIR (فقط Production) |
+| تنظیمات فرانت‌اند | NEXT_PUBLIC_SITE_URL، API_INTERNAL_URL، USE_MOCK_API، NEXT_PUBLIC_MINIO_BUCKET، NEXT_PUBLIC_MINIO_PUBLIC_URL |
 
 پیکربندی Next.js در محیط اجرای فرانت‌اند و Compose انجام می‌شود. مقادیر محلی مورد استفاده در آزمون‌ها:
 
@@ -271,33 +290,105 @@ API_INTERNAL_URL=http://backend:8000/api/v1
 USE_MOCK_API=false
 ```
 
-برای استقرار عمومی، دامنه واقعی HTTPS، تنظیمات مبدأ مجاز، نشانی عمومی ذخیره‌ساز و مقدار URL سایت در Build و Run باید متناسب با محیط تعیین شوند.
+متغیرهای عمومی MinIO در Compose از `MINIO_BUCKET` و `MINIO_PUBLIC_URL` تأمین می‌شوند. `frontend/lib/cover.ts` مسیر جلدهای متعلق به Bucket و مبدأ مجاز را به `/media/covers/` تبدیل می‌کند. `frontend/next.config.ts` مسیر API را از `API_INTERNAL_URL` و مسیر جلد را از Bucket محیط می‌سازد. فایل‌های محیطی از زمینه Build بک‌اند و فرانت‌اند مستثنا شده‌اند؛ این تغییر Imageهای قدیمی را پاک نمی‌کند. برای استقرار عمومی، دامنه واقعی HTTPS، تنظیمات مبدأ مجاز، نشانی عمومی ذخیره‌ساز و مقدار URL سایت در Build و Run باید متناسب با محیط تعیین شوند.
 
 ## ۷. سه محیط اجرایی
 
-| ویژگی | Development | Staging | Production |
+راهنمای کامل تولید کلیدها، گواهی TLS، نصب و آزمون: **[docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md)**.
+
+| ویژگی | Development | Staging | Production محلی |
 |---|---|---|---|
-| DJANGO_SETTINGS_MODULE | config.settings.development | config.settings.staging | config.settings.production |
+| فایل Compose تکمیلی | ندارد | `docker-compose.staging.yml` | `docker-compose.production.yml` |
+| فایل تنظیمات | `.env` | `staging.env` | `production.env` |
+| تنظیمات Django | development | staging | production |
 | DEBUG | فعال | غیرفعال | غیرفعال |
-| پرداخت آزمایشی | فعال | قابل تنظیم | غیرفعال |
-| کوکی امن | مطابق تنظیمات توسعه | قابل تنظیم | اجباری |
-| HTTPS Redirect | الزامی نیست | وابسته به استقرار | پیش‌فرض فعال |
+| Next.js | Development | Production Build | Production Build |
+| Gunicorn | Reload | بدون Reload | دو Worker، بدون Reload |
+| نشانی فروشگاه | http://localhost | http://127.0.0.1:18081 | https://127.0.0.1:18443 |
+| MinIO عمومی | http://localhost:9000 | http://127.0.0.1:19002 | https://127.0.0.1:19004 |
+| پرداخت آزمایشی | فعال | فعال در آزمون | غیرفعال |
+| کوکی امن | غیرفعال در آزمون | غیرفعال در آزمون HTTP | اجباری |
+| HTTPS Redirect | الزامی نیست | غیرفعال در آزمون HTTP | فعال |
 | HSTS | غیرفعال | غیرفعال | یک سال؛ زیردامنه و Preload اختیاری |
 
-```bash
-docker compose exec backend python manage.py check --settings=config.settings.development
-docker compose exec backend python manage.py check --settings=config.settings.staging
-```
+Staging و Production در آزمون‌های ثبت‌شده شبکه، Volumeهای PostgreSQL و MinIO و کلیدهای مستقل داشتند. هر دو محیط با کاتالوگ خالی شروع شدند و کد برنامه در Image قرار گرفت، نه Bind Mount کد میزبان.
 
-آزمون ثبت‌شده Production با کلیدهای موقت مستقل و سیاست کامل HSTS (بدون تغییر `.env`):
+### Staging
+
+در Windows CMD پس از آماده‌سازی فایل تنظیمات Development و در صورت نبود فایل `staging.env`:
 
 ```cmd
-docker compose exec backend python -c "import os,secrets,subprocess,sys; e=os.environ.copy(); e.update(SECRET_KEY=secrets.token_urlsafe(64),JWT_SIGNING_KEY=secrets.token_urlsafe(64),SECURE_HSTS_INCLUDE_SUBDOMAINS='true',SECURE_HSTS_PRELOAD='true',SECURE_SSL_REDIRECT='true'); sys.exit(subprocess.call([sys.executable,'manage.py','check','--deploy','--settings=config.settings.production'],env=e))"
+py -3 docs\create_env.py staging
+docker compose --env-file staging.env -p ketabkadeh-staging -f docker-compose.yml -f docker-compose.staging.yml config --quiet
+docker compose --env-file staging.env -p ketabkadeh-staging -f docker-compose.yml -f docker-compose.staging.yml up -d --build backend
 ```
 
-هر سه بررسی موفق بودند؛ آزمون Production در شرایط فوق بدون هشدار بود. فعال‌سازی زیردامنه‌ها و Preload برای دامنه واقعی فقط پس از بررسی HTTPS مجاز است؛ فعال بودن آن‌ها در آزمون به معنای آمادگی دامنه نیست.
+پس از آماده‌شدن Gunicorn و تکمیل Migrationها:
 
-Compose فعلی محیط توسعه را اجرا می‌کند. انتخاب فایل تنظیمات Django به‌تنهایی یک استقرار مستقل نیست. Staging و Production برای اجرای مستقل به Compose یا تنظیمات استقرار جداگانه، داده‌ها و کلیدهای مستقل، Build مناسب فرانت‌اند و HTTPS نیاز دارند. استقرار کامل مستقل هنوز آزمایش نشده است. پرداخت واقعی خارج از دامنه پروژه است و Sandbox در Production غیرفعال است.
+```cmd
+docker compose --env-file staging.env -p ketabkadeh-staging -f docker-compose.yml -f docker-compose.staging.yml up -d --build nginx frontend
+docker compose --env-file staging.env -p ketabkadeh-staging -f docker-compose.yml -f docker-compose.staging.yml exec backend pytest -q --ds=config.settings.staging
+```
+
+نتیجه ثبت‌شده: `135 passed in 15.47s`. ثبت‌نام، ورود، خروج، پنل مدیریت، ایجاد کتاب و نمایش جلد در رابط کاربری بررسی شدند. مسیر بهینه‌سازی تصویر WebP و AVIF نیز پاسخ موفق داد. خرید کامل در مرورگر Staging و HTTPS در این محیط آزمایش نشدند.
+
+### Production محلی با HTTPS
+
+در Windows CMD در صورت نبود فایل `production.env`:
+
+```cmd
+py -3 docs\create_env.py production --tls-dir "%USERPROFILE%\ketabkadeh-production-tls"
+```
+
+پیش از راه‌اندازی، مطابق [راهنمای محیط‌ها](docs/ENVIRONMENTS.md) گواهی `server.crt` و کلید `server.key` را خارج از مخزن بسازید و اعتبار گواهی و تطابق IP را بررسی کنید. گواهی محلی ۳۰روزه و Self-signed است. اگر گواهی موجود یا منقضی است، بدون بررسی آن را بازنویسی نکنید.
+
+```cmd
+docker compose --env-file production.env -p ketabkadeh-production -f docker-compose.yml -f docker-compose.production.yml config --quiet
+docker compose --env-file production.env -p ketabkadeh-production -f docker-compose.yml -f docker-compose.production.yml up -d --build backend
+```
+
+پس از آماده‌شدن Gunicorn:
+
+```cmd
+docker compose --env-file production.env -p ketabkadeh-production -f docker-compose.yml -f docker-compose.production.yml up -d --build nginx frontend
+```
+
+| آزمون Production محلی | نتیجه ثبت‌شده |
+|---|---|
+| شبکه و Volume مستقل، هر شش سرویس | موفق |
+| Migration، collectstatic و Gunicorn | موفق؛ ۱۵۴ فایل استاتیک و دو Worker |
+| Next.js Build | موفق؛ تولید ۱۳ از ۱۳ صفحه استاتیک |
+| فروشگاه HTTPS | 200 با `curl --cacert` |
+| هدایت HTTP روی پورت 18082 | 308 به HTTPS |
+| MinIO HTTPS | Health 200 |
+| API عمومی و مسیر داخلی Next.js | 200 |
+| هدرهای امنیتی فروشگاه و API | HSTS، nosniff، DENY، Referrer-Policy و COOP |
+| کوکی CSRF مدیریت | Secure و SameSite=Lax |
+| ثبت‌نام، ورود، حفظ نشست در Refresh، خروج | موفق طبق آزمون دستی کاربر |
+| دانلود امضاشده HTTPS | موفق طبق تأیید کاربر؛ لاگ کامل دریافت نشد |
+| تصویر عمومی، Rewrite و Next Image | 200، 200، 200 image/webp |
+| مسدودسازی Sandbox | هر سه View پاسخ 403 با کد sandbox_disabled |
+| `check --deploy` | بدون خطا؛ دو هشدار W005 و W021 |
+
+در آزمون دانلود، تابع واقعی ساخت لینک به کار رفت؛ فرایند کامل خرید در Production آزمایش نشد. آزمون Sandbox با APIRequestFactory و احراز هویت اجباری در سطح View انجام شد، نه یک خرید HTTP انتهابه‌انتها. تنظیم Secure برای JWT بررسی شد، اما ویژگی‌های واقعی کوکی JWT در مرورگر مستقیماً اندازه‌گیری نشدند.
+
+فقط Nginx روی Loopback میزبان منتشر می‌شود. درگاه داخلی API روی 8080 منتشر نمی‌شود و Nginx مقدار `X-Forwarded-Proto` را خودش تعیین می‌کند. MinIO Console در Production منتشر نشده است. ثبت Access Log عمومی Nginx برای مسیر MinIO غیرفعال شده است تا query لینک‌های امضاشده در آن ثبت نشود؛ این اقدام تضمین نمی‌کند که لینک در هیچ لاگ دیگری وجود نداشته باشد.
+
+```cmd
+curl.exe --cacert "%USERPROFILE%\ketabkadeh-production-tls\server.crt" -I https://127.0.0.1:18443/
+docker compose --env-file production.env -p ketabkadeh-production -f docker-compose.yml -f docker-compose.production.yml exec backend python manage.py check --deploy
+```
+
+هشدارهای HSTS زیردامنه‌ها و Preload عمداً باقی مانده‌اند؛ مرورگر ممکن است به گواهی محلی اعتماد نکند و HSTS عموماً روی IP اعمال نمی‌شود. آزمون HTTPS با گواهی محلی و اعتبارسنجی صریح انجام شد. این محیط استقرار عمومی نیست؛ پرداخت واقعی نیز پیاده‌سازی نشده است.
+
+### توقف محیط‌های مستقل
+
+```cmd
+docker compose --env-file staging.env -p ketabkadeh-staging -f docker-compose.yml -f docker-compose.staging.yml down
+docker compose --env-file production.env -p ketabkadeh-production -f docker-compose.yml -f docker-compose.production.yml down
+```
+
+هر دو محیط در پایان آزمون متوقف شدند. در هر مورد شش کانتینر و شبکه حذف شدند و Volumeها با استفاده از `down` بدون `-v` حفظ شدند. اسکریپت تولید تنظیمات برای نصب‌های آینده تهیه شده و ساخت فایل‌های آن طبق تأیید کاربر انجام شده است؛ خروجی کامل آزمون اعتبارسنجی اسکریپت در دسترس نیست. از بازتولید کلیدها روی Volumeهای موجود خودداری کنید.
 
 ## ۸. قرارداد API و Swagger
 
@@ -366,30 +457,46 @@ ISR به معنای بازتولید وابسته به درخواست است، �
 
 ## ۱۱. کارایی و Lighthouse
 
-نتیجه ثبت‌شده آزمون موبایل صفحه کتاب «بوف کور» در ۸ دسامبر ۲۰۲۶ روی Build عملیاتی فرانت‌اند (پورت ۳۰۰۱):
+آزمون دستی موبایل صفحه کتاب «بوف کور» پس از آخرین اصلاحات فرانت‌اند، روی Build بهینه‌شده پورت ۳۰۰۱ متصل به بک‌اند Development در شب ۹ تا ۱۰ دسامبر ۲۰۲۶ تکرار شد.
 
-| معیار | نتیجه |
-|---|---:|
-| Performance | 97 |
-| Accessibility | 100 |
-| Best Practices | 96 |
-| SEO | 100 |
-| FCP | 0.8 s |
-| LCP | 2.7 s |
-| TBT | 30 ms |
-| CLS | 0 |
-| Speed Index | 0.8 s |
+| معیار | آزمون ۸ دسامبر | آزمون نهایی دستی |
+|---|---:|---:|
+| Performance | 97 | 97 |
+| Accessibility | 100 | 100 |
+| Best Practices | 96 | 96 |
+| SEO | 100 | 100 |
+| FCP | 0.8 s | 0.8 s |
+| LCP | 2.7 s | 2.7 s |
+| TBT | 30 ms | 40 ms |
+| CLS | 0 | 0.001 |
+| Speed Index | 0.8 s | 0.8 s |
 
-حداقل دانشگاه برای Performance و SEO برابر ۹۰ است و این نمونه از هر دو حد عبور کرده است. LCP هنوز بالاتر از هدف ۲٫۵ ثانیه است. نتایج مربوط به شرایط آزمایشگاهی یک صفحه‌اند، نه همه صفحات یا کاربران واقعی. پس از تغییرات مؤثر باید آزمون تکرار شود.
+امتیازهای ثبت‌شده Performance و SEO از حداقل عددی ۹۰ دانشگاه بالاترند. LCP هنوز بالاتر از هدف ۲٫۵ ثانیه است. گزارش نهایی دستی هشدار محدودیت زمانی Lighthouse دارد؛ احتمال ناقص بودن نتایج وجود دارد. مشاهده درخواست‌های Network در شرایط عادی کندی جدی نشان نداد، اما علت قطعی هشدار تعیین نشد. این اعداد معیار آزمایشگاهی یک صفحه‌اند، نه داده کاربران واقعی یا تضمین کارایی کل فروشگاه.
+
+### اجرای دستی و خودکار
 
 ```bash
-docker compose --profile audit up -d --build web-prod
+docker compose --profile audit up -d --build --no-deps web-prod
 docker compose --profile audit logs --tail=80 web-prod
 ```
 
-آدرس آزمون `http://localhost:3001/` است. سرویس web-prod به بک‌اند محلی متصل است و معادل استقرار کامل Production نیست. اجرای آزمون باید روی کتاب معتبر موجود در کاتالوگ انجام شود.
+پس از آماده‌شدن Next.js، صفحه `http://localhost:3001/book/بوف-کور` را در Chrome باز کنید و در DevTools > Lighthouse حالت Navigation و Mobile و چهار دسته ارزیابی را انتخاب کنید. گزارش HTML را ذخیره کنید و پیش از انتشار آن از نظر اطلاعات شخصی و محرمانه بررسی کنید.
 
-[پوشه گزارش‌ها](docs/lighthouse/)؛ آخرین گزارش HTML محلی هنوز برای انتشار بررسی نشده است: `docs/lighthouse/localhost_3001-20261208T234913.html`.
+برای اجرای خودکار:
+
+```bash
+docker compose --profile audit run --rm --no-deps lighthouse
+```
+
+اجرای اخیر خودکار پس از نصب Chromium و Lighthouse با خطای Interstitial هنگام بارگذاری `http://localhost/` متوقف شد. اسکریپت [`run-audit.mjs`](docs/lighthouse/run-audit.mjs) اکنون به‌طور پیش‌فرض از `http://web-prod:3001` در شبکه Docker استفاده می‌کند، امکان تعیین `AUDIT_BASE_URL` و `AUDIT_BOOK_SLUG` را دارد، پاسخ API را کنترل می‌کند و هشدارها و گزارش‌ها را در `docs/lighthouse/runs/` با زیرپوشه تاریخ‌دار ذخیره می‌کند. Syntax اسکریپت با `node --check` تأیید شد؛ اجرای کامل نسخه اصلاح‌شده هنوز آزمایش نشده و رفع Interstitial قطعی نیست. نصب Chromium و Lighthouse به اینترنت نیاز دارد و نسخه Lighthouse در این روش ثابت نشده است.
+
+[پوشه گزارش‌ها](docs/lighthouse/). گزارش دستی نهایی طبق تأیید کاربر با نام `book-mobile-final.report.html` ذخیره شده است؛ محتوای فایل برای انتشار هنوز مستقیماً بررسی نشده است. گزارش قبلی `localhost_3001-20261208T234913.html` نیز نیازمند بازبینی پیش از انتشار است. گزارش‌های جدید را بدون بررسی محتوای HTML و JSON وارد Git نکنید.
+
+```bash
+docker compose --profile audit stop web-prod
+```
+
+سرویس web-prod معادل استقرار کامل HTTPS Production نیست. برای جزئیات بیشتر [راهنمای محیط‌ها](docs/ENVIRONMENTS.md) را ببینید.
 
 ## ۱۲. خرید، پرداخت و امنیت دانلود
 
@@ -424,7 +531,7 @@ flowchart TD
 - کنترل CSRF برای درخواست‌های حساس، اعتبارسنجی سمت سرور و محدودسازی نرخ درخواست.
 - کنترل مالکیت سبد، سفارش و مجوز دانلود.
 - نام نمایشی نظر از نام کوچک کاربر استخراج می‌شود؛ در نبود نام، «کاربر کتابکده» نمایش داده می‌شود و موبایل به‌عنوان نام جایگزین منتشر نمی‌شود.
-- کلیدهای واقعی در `.env` قرار می‌گیرند و فایل در Git فعلی ثبت نشده است. آزمون Stage با Gitleaks جایگزین ممیزی کامل تاریخچه یا امنیت نیست.
+- فایل‌های واقعی `.env`، `staging.env` و `production.env` باید از Git خارج بمانند؛ گواهی و کلید خصوصی TLS خارج از مخزن نگهداری می‌شوند. الگوهای .dockerignore از ورود فایل‌های محیطی به Build جدید جلوگیری می‌کنند. آزمون Stage با Gitleaks جایگزین ممیزی کامل تاریخچه یا امنیت نیست.
 - امنیت محیط عملیاتی به HTTPS، پیکربندی دامنه، کلیدهای امن و سیاست نگهداری داده وابسته است.
 
 ## ۱۴. مدل داده و ERD
@@ -505,7 +612,7 @@ docker compose exec frontend npx eslint . --max-warnings=0
 docker compose exec frontend npm audit
 ```
 
-اجرای کامل پیش از مهاجرت MinIO در ۹ دسامبر ۲۰۲۶: `135 passed in 27.58s`؛ Ruff بدون خطا و ۸۷ فایل قالب‌بندی‌شده. چهار آزمون اختصاصی حریم خصوصی نظرات نیز موفق بودند. آزمون‌ها حوزه‌های حساب کاربری، کاتالوگ، سبد، سفارش، پرداخت، دانلود، مجوزها و SEO را پوشش می‌دهند. نتیجه npm audit در آخرین بررسی بدون آسیب‌پذیری گزارش‌شده بود؛ این نتیجه با گذر زمان تغییر می‌کند. ممیزی مستقل وابستگی‌های Python انجام نشده است.
+اجرای نهایی Development پس از تغییرات سه محیط و فرانت‌اند: `135 passed in 32.29s`؛ Ruff Lint بدون خطا، ۸۷ فایل مطابق قالب Ruff، Django Check بدون خطا، Migration Check بدون تغییر ثبت‌نشده و TypeScript و ESLint موفق بودند. Staging نیز `135 passed in 15.47s` و Clean Test `135 passed in 32.73s` ثبت کردند. آزمون کامل Pytest در Production اجرا نشد؛ در آن محیط آزمون‌های اختصاصی امنیت و عملکرد اجرا شدند. چهار آزمون اختصاصی حریم خصوصی نظرات نیز موفق بودند. آزمون‌ها حوزه‌های حساب کاربری، کاتالوگ، سبد، سفارش، پرداخت، دانلود، مجوزها و SEO را پوشش می‌دهند. نتیجه npm audit در آخرین بررسی بدون آسیب‌پذیری گزارش‌شده بود؛ این نتیجه با گذر زمان تغییر می‌کند. ممیزی مستقل وابستگی‌های Python انجام نشده است.
 
 برای بررسی تغییرات Stage شده در Windows CMD:
 
@@ -513,7 +620,7 @@ docker compose exec frontend npm audit
 docker run --rm -v "%cd%:/repo" -w /repo zricethezav/gitleaks:latest git --staged --redact
 ```
 
-در آخرین بررسی Commit `a3db605` موردی شناسایی نشد. این دستور فقط تغییرات Stage شده را بررسی می‌کند.
+در بررسی ثبت‌شده Commit `a3db605` موردی شناسایی نشد. تغییرات جاری هنوز نیازمند اسکن Stage هستند. این دستور فقط تغییرات Stage شده را بررسی می‌کند.
 
 ### آزمون راه‌اندازی مستقل با داده‌های خالی (Clean Test)
 
@@ -562,7 +669,7 @@ docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean
 | تست‌های بک‌اند | `135 passed in 32.73s` |
 | جمع‌آوری | هر شش کانتینر و شبکه آزمایشی حذف شدند؛ Volumeها و Imageها باقی ماندند |
 
-این آزمون ۹ مرحله برنامه‌ریزی‌شده Clean Test را تکمیل کرد. وابستگی‌های Python و npm از کش Build استفاده کردند؛ فایل‌های استاتیک میزبان نیز از قبل وجود داشتند. آزمون رابط کاربری با کاتالوگ خالی انجام شد، نه یک سناریوی خرید کامل در محیط آزمایشی. کارکرد خرید و دانلود در آزمون‌های قبلی محیط اصلی بررسی شده بود. اجرای مجدد با همین Volumeها لزوماً آزمون از صفر نیست. نام پروژه و هر دو فایل Compose را در تمام دستورهای مربوط به محیط آزمایشی حفظ کنید؛ از حذف Volume اصلی خودداری کنید.
+این آزمون ۹ مرحله برنامه‌ریزی‌شده Clean Test را تکمیل کرد. وابستگی‌های Python و npm از کش Build استفاده کردند؛ فایل‌های استاتیک میزبان نیز از قبل وجود داشتند. آزمون رابط کاربری با کاتالوگ خالی انجام شد، نه یک سناریوی خرید کامل در محیط آزمایشی. کارکرد خرید و دانلود در آزمون‌های قبلی محیط اصلی بررسی شده بود. اجرای مجدد با همین Volumeها لزوماً آزمون از صفر نیست. نام پروژه و هر دو فایل Compose را در تمام دستورهای مربوط به محیط آزمایشی حفظ کنید؛ از حذف Volume اصلی خودداری کنید. پس از تغییر تنظیمات جلد فرانت‌اند، Clean Test با کاتالوگ دارای جلد دوباره اجرا نشده است؛ هنگام تکرار، انطباق نشانی عمومی MinIO فرانت‌اند با پورت 19000 را نیز بررسی کنید.
 
 ## ۱۶. GitHub Actions
 
@@ -570,7 +677,7 @@ docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean
 
 در CI برای رفع خطای دریافت Image MinIO، نسخه `RELEASE.2025-10-15T17-29-55Z` از کد منبع upstream با Go ساخته می‌شود. ایجاد Bucket توسط `backend/scripts/create_bucket.py` انجام می‌شود. Compose محلی نیز اکنون با Dockerfile چندمرحله‌ای از همان نسخه منبع MinIO استفاده می‌کند. CI باینری را مستقیماً با Go می‌سازد و لزوماً ساخت Dockerfile محلی را آزمایش نمی‌کند.
 
-آخرین اجرای موفق ثبت‌شده: Workflow شماره ۲۸، Commit `a3db605`، نتیجه Succeeded. [نتایج CI](https://github.com/rzaw00o-byte/ketabkadeh/actions). تغییرات جاری Compose، Dockerfile MinIO، محیط Clean Test و مستندات هنوز Commit/Push و اجرای CI جدید ندارند.
+آخرین اجرای موفق گزارش‌شده پیش از تغییرات جاری: Workflow شماره ۲۹، Succeeded (حدود ۲ دقیقه و ۵۲ ثانیه). [نتایج CI](https://github.com/rzaw00o-byte/ketabkadeh/actions). تغییرات جدید Staging/Production، تصاویر، اسکریپت Lighthouse و مستندات هنوز نیازمند Commit/Push و اجرای CI جدید هستند. موفقیت محلی جایگزین نتیجه CI برای Commit نهایی نیست.
 
 ## ۱۷. تصمیم‌های معماری و فنی
 
@@ -585,7 +692,10 @@ docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean
 | MinIO | تفکیک فایل از برنامه، S3 و Presigned URL؛ ساخت از نسخه منبع مشخص به جای Image قدیمی؛ وابستگی به شبکه و Build، نیازمند سیاست Bucket و حفاظت از Volume |
 | JWT در کوکی HttpOnly | کاهش دسترسی مستقیم JavaScript به توکن؛ ضرورت محافظت CSRF |
 | Argon2 | هش گذرواژه به‌جای ذخیره متن ساده |
-| Sandbox | آزمون Verify و مسیر خرید بدون تراکنش مالی واقعی |
+| Sandbox | آزمون Verify و مسیر خرید بدون تراکنش مالی واقعی؛ غیرفعال در Production |
+| Compose مستقل برای Staging و Production | شبکه، کلید و Volume مستقل؛ آزمون محلی بدون دست‌زدن به داده‌های Development |
+| TLS و Reverse Proxy در Production | HTTPS عمومی محلی و API داخلی روی شبکه Docker؛ نیازمند اعتماد به گواهی و پیکربندی دامنه در استقرار عمومی |
+| مسیر مشترک جلد | حذف وابستگی به نام ثابت Bucket و استفاده از بهینه‌سازی Next Image |
 
 ## ۱۸. استفاده از هوش مصنوعی
 
@@ -597,13 +707,24 @@ docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean
 |---|---|
 | [CONTRACT.md](docs/CONTRACT.md) | قرارداد فنی و محدودیت‌ها |
 | [ERD.md](docs/ERD.md) | ساختار مدل‌ها و اعتبارسنجی PostgreSQL |
+| [ENVIRONMENTS.md](docs/ENVIRONMENTS.md) | راه‌اندازی مستقل سه محیط، TLS و آزمون‌ها |
+| [create_env.py](docs/create_env.py) | تولید فایل محیطی مستقل با کلیدهای تصادفی |
 | [rendering-strategy.md](docs/rendering-strategy.md) | راهبرد هر صفحه و کش |
 | [seo-stage-06.md](docs/seo-stage-06.md) | پیاده‌سازی و آزمون‌های SEO |
 | [api-samples.json](docs/api-samples.json) | نمونه‌های تاریخی پاسخ API |
 | [STATE.md](docs/STATE.md) | یادداشت‌های وضعیت پروژه |
 | [lighthouse](docs/lighthouse/) | گزارش‌های ارزیابی کارایی |
 
-موارد نیازمند بررسی پیش از تحویل: ساخت کامل Imageها بدون کش روی سیستم تازه (راه‌اندازی با Volumeهای مستقل و خالی و ۱۳۵ تست موفق بوده است)؛ ثبت تغییرات جاری در Git و بررسی CI جدید؛ اجرای مستقل Staging و Production در صورت نیاز؛ بررسی انتشار گزارش HTML اخیر Lighthouse و تکرار آزمون پس از تغییرات مؤثر؛ بازبینی داده‌های نمایشی؛ نمایش Markdown و Mermaid در GitHub و تطبیق جزئیات API با Schema جاری؛ تکمیل گزارش دانشگاه، اسلاید و ویدئو. پرداخت واقعی و استقرار روی سرور عمومی انجام نشده‌اند. نبود فیلد تأیید مستقل نظرات و محدودیت صدور لینک به‌جای شمارش واقعی دانلود در مدل فعلی مستند شده‌اند.
+### وضعیت فعلی و موارد باقی‌مانده
+
+در کاتالوگ Development پنج کتاب آزمایشی نامناسب (شناسه‌های ۹ تا ۱۳) پس از بررسی نبود OrderItem وابسته، غیرفعال و غیرقابل نمایه‌سازی شدند. ۸ کتاب فعال از مجموع ۱۳ کتاب باقی ماندند. هیچ کتاب یا سفارشی حذف دائمی نشد. این تغییر در پایگاه داده محلی است و از طریق Git به نصب تازه منتقل نمی‌شود.
+
+- بررسی نهایی فایل‌های Stage شده، اسکن اطلاعات محرمانه، Commit/Push و تأیید CI مربوط به Commit نهایی.
+- بررسی محتوای گزارش‌های HTML/JSON پیش از انتشار؛ اجرای کامل اسکریپت اصلاح‌شده Lighthouse و بررسی علت هشدار زمانی در صورت امکان. گزارش دستی موجود از حداقل عددی دانشگاه عبور کرده، اما بدون هشدار نیست.
+- ساخت کامل همه Imageها روی ماشین تازه هنوز آزمایش نشده است؛ ساخت بدون کش MinIO روی سیستم فعلی و راه‌اندازی با Volumeهای خالی موفق بوده‌اند.
+- آزمون کامل خرید Staging و مشاهده مستقیم ویژگی‌های کوکی JWT در Production انجام نشده‌اند. Production محلی با گواهی Self-signed و دو هشدار اختیاری HSTS آزموده شد؛ پرداخت واقعی و استقرار عمومی خارج از پیاده‌سازی فعلی هستند.
+- بازبینی Markdown و Mermaid در GitHub، تطبیق نمونه‌های تاریخی API با Schema جاری و بررسی مناسب بودن و مجوز استفاده از جلدها و داده‌های نمایشی برای ارائه.
+- تکمیل گزارش دانشگاهی ۲۵ تا ۳۵ صفحه‌ای، اسلایدهای دفاع و ویدئوی معرفی پروژه. نبود فیلد تأیید مستقل نظرات و محدودیت صدور لینک به‌جای شمارش واقعی دانلود در مدل فعلی مستند شده‌اند.
 
 ---
 

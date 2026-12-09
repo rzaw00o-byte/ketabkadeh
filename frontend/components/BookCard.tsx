@@ -3,35 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import type { BookListItem } from "@/lib/api/types";
 import { formatToman } from "@/lib/format";
+import { resolveCoverUrl } from "@/lib/cover";
 
 const FORMAT_LABEL = {
   print: "چاپی",
   ebook: "الکترونیکی",
 } as const;
-
-function resolveCoverUrl(value: string): string {
-  try {
-    const url = new URL(value);
-
-    if (
-      url.protocol === "http:" &&
-      (url.hostname === "localhost" ||
-        url.hostname === "minio") &&
-      url.port === "9000" &&
-      url.pathname.startsWith("/ketabkadeh/covers/")
-    ) {
-      return (
-        "/media" +
-        url.pathname.slice("/ketabkadeh".length) +
-        url.search
-      );
-    }
-  } catch {
-    // Preserve existing relative image paths.
-  }
-
-  return value;
-}
 
 export default function BookCard({
   book,

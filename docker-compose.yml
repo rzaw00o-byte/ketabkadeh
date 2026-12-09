@@ -63,6 +63,8 @@ services:
       NODE_ENV: development
       API_INTERNAL_URL: http://backend:8000/api/v1
       USE_MOCK_API: "false"
+      NEXT_PUBLIC_MINIO_BUCKET: ${MINIO_BUCKET:-ketabkadeh}
+      NEXT_PUBLIC_MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9000}
     volumes:
       - ./frontend:/app
       - /app/node_modules
