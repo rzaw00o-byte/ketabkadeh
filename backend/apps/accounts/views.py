@@ -1,6 +1,11 @@
 from django.conf import settings
 from django.middleware.csrf import get_token, rotate_token
-from rest_framework import permissions, status
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    extend_schema,
+    inline_serializer,
+)
+from rest_framework import permissions, serializers, status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
@@ -11,6 +16,46 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
+
+# --- OpenAPI documentation ---
+
+CSRF_HEADER = OpenApiParameter(
+    name="X-CSRFToken",
+    type=str,
+    location=OpenApiParameter.HEADER,
+    required=True,
+    description="CSRF token obtained from the CSRF endpoint.",
+)
+
+CSRF_RESPONSE = inline_serializer(
+    name="CsrfResponse",
+    fields={
+        "csrfToken": serializers.CharField(),
+    },
+)
+
+REFRESH_RESPONSE = inline_serializer(
+    name="RefreshResponse",
+    fields={
+        "detail": serializers.CharField(),
+    },
+)
+
+AUTH_ERROR_RESPONSE = inline_serializer(
+    name="AuthErrorResponse",
+    fields={
+        "error": inline_serializer(
+            name="AuthErrorDetail",
+            fields={
+                "code": serializers.CharField(),
+                "message": serializers.CharField(),
+            },
+        ),
+    },
+)
+
+
+# --- JWT cookie helpers ---
 
 
 def _cookie_names():
@@ -62,8 +107,15 @@ def _clear_cookies(response):
     access, refresh = _cookie_names()
     same_site = settings.SIMPLE_JWT.get("AUTH_COOKIE_SAMESITE", "Lax")
     response.delete_cookie(access, path="/", samesite=same_site)
-    response.delete_cookie(refresh, path="/api/v1/auth/", samesite=same_site)
+    response.delete_cookie(
+        refresh,
+        path="/api/v1/auth/",
+        samesite=same_site,
+    )
     return response
+
+
+# --- Base authentication views ---
 
 
 class AuthResponseView(APIView):
@@ -84,76 +136,175 @@ class PublicAuthView(AuthResponseView):
         SessionAuthentication().enforce_csrf(request)
 
 
+# --- CSRF ---
+
+
 class CsrfView(PublicAuthView):
+    @extend_schema(
+        tags=["Accounts"],
+        summary="دریافت توکن CSRF",
+        description=("دریافت توکن CSRF برای ارسال درخواست‌های تغییردهنده اطلاعات."),
+        responses={200: CSRF_RESPONSE},
+    )
     def get(self, request):
         return Response({"csrfToken": get_token(request)})
+
+
+# --- Registration ---
 
 
 class RegisterView(PublicAuthView):
     throttle_scope = "auth_register"
 
+    @extend_schema(
+        tags=["Accounts"],
+        summary="ثبت‌نام کاربر",
+        description=("ایجاد حساب کاربری و تنظیم کوکی‌های HttpOnly برای توکن دسترسی و تازه‌سازی."),
+        parameters=[CSRF_HEADER],
+        request=RegisterSerializer,
+        responses={201: UserSerializer},
+    )
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         rotate_token(request)
         return _set_cookies(
-            Response(UserSerializer(user).data, status=status.HTTP_201_CREATED), user
+            Response(
+                UserSerializer(user).data,
+                status=status.HTTP_201_CREATED,
+            ),
+            user,
         )
+
+
+# --- Login ---
 
 
 class LoginView(PublicAuthView):
     throttle_scope = "auth_login"
 
+    @extend_schema(
+        tags=["Accounts"],
+        summary="ورود کاربر",
+        description=("اعتبارسنجی اطلاعات ورود و تنظیم توکن‌های JWT در کوکی‌های HttpOnly."),
+        parameters=[CSRF_HEADER],
+        request=LoginSerializer,
+        responses={200: UserSerializer},
+    )
     def post(self, request):
-        serializer = LoginSerializer(data=request.data, context={"request": request})
+        serializer = LoginSerializer(
+            data=request.data,
+            context={"request": request},
+        )
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
         rotate_token(request)
-        return _set_cookies(Response(UserSerializer(user).data), user)
+        return _set_cookies(
+            Response(UserSerializer(user).data),
+            user,
+        )
+
+
+# --- Refresh ---
 
 
 class RefreshView(PublicAuthView):
     throttle_scope = "auth_refresh"
 
+    @extend_schema(
+        tags=["Accounts"],
+        summary="تازه‌سازی توکن دسترسی",
+        description=("صدور توکن دسترسی جدید با استفاده از کوکی refresh_token و توکن معتبر CSRF."),
+        parameters=[CSRF_HEADER],
+        request=None,
+        responses={
+            200: REFRESH_RESPONSE,
+            401: AUTH_ERROR_RESPONSE,
+        },
+    )
     def post(self, request):
         _, refresh_name = _cookie_names()
         raw = request.COOKIES.get(refresh_name)
+
         if raw:
             try:
                 refresh = RefreshToken(raw)
                 JWTAuthentication().get_user(refresh)
-                return _set_access(Response({"detail": "ok"}), refresh)
+                return _set_access(
+                    Response({"detail": "ok"}),
+                    refresh,
+                )
             except (TokenError, AuthenticationFailed):
                 pass
+
         return _clear_cookies(
             Response(
-                {"error": {"code": "not_authenticated", "message": "نشست نامعتبر یا منقضی است."}},
+                {
+                    "error": {
+                        "code": "not_authenticated",
+                        "message": "نشست نامعتبر یا منقضی است.",
+                    }
+                },
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         )
 
 
+# --- Logout ---
+
+
 class LogoutView(PublicAuthView):
+    @extend_schema(
+        tags=["Accounts"],
+        summary="خروج کاربر",
+        description=("ابطال توکن تازه‌سازی در صورت وجود و حذف کوکی‌های احراز هویت."),
+        parameters=[CSRF_HEADER],
+        request=None,
+        responses={204: None},
+    )
     def post(self, request):
         _, refresh_name = _cookie_names()
         raw = request.COOKIES.get(refresh_name)
+
         if raw:
             try:
                 RefreshToken(raw).blacklist()
             except TokenError:
                 pass
+
         return _clear_cookies(Response(status=status.HTTP_204_NO_CONTENT))
+
+
+# --- User profile ---
 
 
 class MeView(AuthResponseView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(
+        tags=["Accounts"],
+        summary="دریافت اطلاعات حساب کاربری",
+        description="نمایش اطلاعات کاربر احراز هویت‌شده.",
+        responses={200: UserSerializer},
+    )
     def get(self, request):
         return Response(UserSerializer(request.user).data)
 
+    @extend_schema(
+        tags=["Accounts"],
+        summary="ویرایش اطلاعات حساب کاربری",
+        description="به‌روزرسانی اطلاعات قابل ویرایش پروفایل.",
+        parameters=[CSRF_HEADER],
+        request=UserSerializer,
+        responses={200: UserSerializer},
+    )
     def patch(self, request):
-        serializer = UserSerializer(request.user, data=request.data, partial=True)
+        serializer = UserSerializer(
+            request.user,
+            data=request.data,
+            partial=True,
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)

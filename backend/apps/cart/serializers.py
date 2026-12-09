@@ -11,7 +11,10 @@ class CartQuantitySerializer(serializers.Serializer):
 class CartAddSerializer(CartQuantitySerializer):
     edition = serializers.IntegerField(min_value=1)
     qty = serializers.IntegerField(min_value=1, max_value=MAX_CART_QTY, default=1)
-    mode = serializers.ChoiceField(choices=("set", "increment", "merge"), default="set")
+    mode = serializers.ChoiceField(
+        choices=("set", "increment", "merge"),
+        default="set",
+    )
 
 
 class CartItemSerializer(serializers.ModelSerializer):
@@ -19,7 +22,10 @@ class CartItemSerializer(serializers.ModelSerializer):
     slug = serializers.CharField(source="edition.book.slug", read_only=True)
     format = serializers.CharField(source="edition.format", read_only=True)
     price = serializers.DecimalField(
-        source="edition.price", max_digits=12, decimal_places=0, read_only=True
+        source="edition.price",
+        max_digits=12,
+        decimal_places=0,
+        read_only=True,
     )
     line_total = serializers.SerializerMethodField()
     max_qty = serializers.SerializerMethodField()
@@ -39,13 +45,13 @@ class CartItemSerializer(serializers.ModelSerializer):
             "available",
         )
 
-    def get_line_total(self, obj):
+    def get_line_total(self, obj) -> int:
         return int(obj.edition.price) * obj.qty
 
-    def get_max_qty(self, obj):
+    def get_max_qty(self, obj) -> int:
         return max_quantity(obj.edition)
 
-    def get_available(self, obj):
+    def get_available(self, obj) -> bool:
         return obj.qty <= max_quantity(obj.edition)
 
 
@@ -59,11 +65,11 @@ class CartSerializer(serializers.ModelSerializer):
         model = Cart
         fields = ("items", "total", "shipping", "grand_total")
 
-    def get_total(self, obj):
+    def get_total(self, obj) -> int:
         return sum(int(i.edition.price) * i.qty for i in obj.items.all())
 
-    def get_shipping(self, obj):
+    def get_shipping(self, obj) -> int:
         return SHIPPING_FLAT if any(i.edition.format == "print" for i in obj.items.all()) else 0
 
-    def get_grand_total(self, obj):
+    def get_grand_total(self, obj) -> int:
         return self.get_total(obj) + self.get_shipping(obj)

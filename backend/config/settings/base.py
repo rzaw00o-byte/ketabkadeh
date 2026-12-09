@@ -81,6 +81,7 @@ DATABASES = {
         "PORT": env("POSTGRES_PORT", "5432"),
     }
 }
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- کش (Redis) ---
@@ -94,10 +95,12 @@ CACHES = {
 
 # --- کاربر و گذرواژه ---
 AUTH_USER_MODEL = "accounts.User"
+
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.Argon2PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -121,17 +124,24 @@ AWS_STORAGE_BUCKET_NAME = env("MINIO_BUCKET", "ketabkadeh")
 AWS_S3_ENDPOINT_URL = f"http://{env('MINIO_ENDPOINT', 'minio:9000')}"
 AWS_S3_SIGNATURE_VERSION = "s3v4"
 AWS_S3_ADDRESSING_STYLE = "path"
-# جلدها و عکس‌ها عمومی‌اند: لینک کامل و بدون امضا (برای og:image و کش). فایل‌های الکترونیکی
-# در پیشوند ebooks/ خصوصی می‌مانند و فقط با لینک Presigned موقت داده می‌شوند.
+
+# جلدها و عکس‌ها عمومی‌اند: لینک کامل و بدون امضا (برای og:image و کش).
+# فایل‌های الکترونیکی در پیشوند ebooks/ خصوصی می‌مانند
+# و فقط با لینک Presigned موقت داده می‌شوند.
 MINIO_PUBLIC_URL = env("MINIO_PUBLIC_URL", "http://localhost:9000")
 _public = urlparse(MINIO_PUBLIC_URL)
+
 AWS_QUERYSTRING_AUTH = False
 AWS_S3_CUSTOM_DOMAIN = f"{_public.netloc}/{AWS_STORAGE_BUCKET_NAME}"
 AWS_S3_URL_PROTOCOL = f"{_public.scheme}:"
 
 STORAGES = {
-    "default": {"BACKEND": "storages.backends.s3.S3Storage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
 }
 
 # --- DRF و مستند API ---
@@ -140,8 +150,12 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "config.api.StandardPagination",
     "PAGE_SIZE": 12,
     "EXCEPTION_HANDLER": "config.api.api_exception_handler",
-    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.CookieJWTAuthentication"],
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+    ],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "apps.accounts.authentication.CookieJWTAuthentication",
+    ],
     # Nginx is the single trusted proxy in Docker Compose.
     "NUM_PROXIES": 1,
     "DEFAULT_THROTTLE_RATES": {
@@ -149,16 +163,24 @@ REST_FRAMEWORK = {
         "auth_register": "5/min",
         "auth_refresh": "60/min",
     },
-    # پارامتر ?format در فیلتر کتاب‌ها (print/ebook) نباید با پسوند فرمت DRF اشتباه گرفته شود
+    # پارامتر ?format در فیلتر کتاب‌ها (print/ebook)
+    # نباید با پسوند فرمت DRF اشتباه گرفته شود.
     "URL_FORMAT_OVERRIDE": None,
 }
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "Ketabkadeh API",
     "DESCRIPTION": "API فروشگاه کتاب کتابکده",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "OrderStatusEnum": "apps.orders.models.Order.STATUS",
+        "PaymentStatusEnum": "apps.payments.models.Payment.STATUS",
+        "PaymentResultEnum": ["ok", "nok"],
+    },
 }
 
+# --- JWT ---
 SIMPLE_JWT = {
     "ALGORITHM": "HS256",
     "SIGNING_KEY": env("JWT_SIGNING_KEY", default=SECRET_KEY),
@@ -170,4 +192,7 @@ SIMPLE_JWT = {
     "AUTH_COOKIE_SAMESITE": "Lax",
 }
 
-MINIO_PUBLIC_ENDPOINT = env("MINIO_PUBLIC_ENDPOINT", default="localhost:9000")
+MINIO_PUBLIC_ENDPOINT = env(
+    "MINIO_PUBLIC_ENDPOINT",
+    default="localhost:9000",
+)
