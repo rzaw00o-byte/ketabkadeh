@@ -108,3 +108,71 @@ def test_reused_book_slug_is_not_redirected(book):
         title="عنوان دوم", slug="a", publisher=book.publisher, category=book.category
     )
     assert not SlugRedirect.objects.filter(old_path="/book/a").exists()
+
+
+# آزمون‌های اختصاصی ناشران
+
+
+def get_sitemap_publishers(client):
+    response = client.get("/api/v1/seo/sitemap/")
+    assert response.status_code == 200
+
+    return [item for item in response.json() if item["kind"] == "publisher"]
+
+
+def test_sitemap_includes_publisher(client, book):
+    publishers = get_sitemap_publishers(client)
+
+    assert {
+        "path": f"/publisher/{book.publisher.slug}",
+        "lastmod": None,
+        "kind": "publisher",
+    } in publishers
+
+
+def test_sitemap_excludes_empty_publisher(client, book):
+    empty_publisher = Publisher.objects.create(name="ناشر بدون کتاب")
+
+    paths = {item["path"] for item in get_sitemap_publishers(client)}
+
+    assert f"/publisher/{empty_publisher.slug}" not in paths
+    assert f"/publisher/{book.publisher.slug}" in paths
+
+
+def test_sitemap_excludes_nonindexable_publisher(client, book):
+    book.is_indexable = False
+    book.save()
+
+    paths = {item["path"] for item in get_sitemap_publishers(client)}
+
+    assert f"/publisher/{book.publisher.slug}" not in paths
+
+
+def test_sitemap_excludes_inactive_publisher(client, book):
+    book.is_active = False
+    book.save()
+
+    paths = {item["path"] for item in get_sitemap_publishers(client)}
+
+    assert f"/publisher/{book.publisher.slug}" not in paths
+
+
+def test_sitemap_publisher_is_unique(client, book):
+    Book.objects.create(
+        title="کتاب دوم",
+        slug="second-book",
+        publisher=book.publisher,
+        category=book.category,
+        is_active=True,
+        is_indexable=True,
+    )
+
+    paths = [item["path"] for item in get_sitemap_publishers(client)]
+
+    assert paths.count(f"/publisher/{book.publisher.slug}") == 1
+
+
+def test_publisher_detail_returns_404(client, db):
+    response = client.get("/api/v1/publishers/nonexistent-publisher-test/")
+
+    assert response.status_code == 404

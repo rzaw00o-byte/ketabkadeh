@@ -8,7 +8,7 @@ import { getBook } from "@/lib/api/books";
 import { absoluteUrl, breadcrumbSchema, jsonLd } from "@/lib/seo/metadata";
 import { formatNumber, formatToman, formatYear } from "@/lib/format";
 
-// ISR: صفحه حداکثر هر ۶۰ ثانیه تازه می‌شود؛ build به بک‌اند وابسته نیست
+// ISR: بازاعتبارسنجی صفحه با فاصله ۶۰ ثانیه؛ build به بک‌اند وابسته نیست.
 export const revalidate = 60;
 export async function generateStaticParams() {
   return [];
@@ -100,7 +100,11 @@ export default async function BookPage({ params }: Props) {
     ...(book.cover ? { image: coverMetadataUrl(book.cover.url) } : {}),
     author: book.authors.filter((a) => a.role === "author").map((a) => ({ "@type": "Person", name: a.name, url: absoluteUrl(`/author/${a.slug}`) })),
     translator: book.authors.filter((a) => a.role === "translator").map((a) => ({ "@type": "Person", name: a.name })),
-    publisher: { "@type": "Organization", name: book.publisher.name },
+    publisher: {
+      "@type": "Organization",
+      name: book.publisher.name,
+      url: absoluteUrl(`/publisher/${book.publisher.slug}`),
+    },
     ...(book.rating.average !== null && book.rating.count > 0
       ? {
           aggregateRating: {
@@ -212,7 +216,14 @@ export default async function BookPage({ params }: Props) {
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
             <div className="rounded-lg border border-stone-200 bg-white p-3">
               <dt className="text-stone-500">ناشر</dt>
-              <dd className="mt-1 font-bold">{book.publisher.name}</dd>
+              <dd className="mt-1 font-bold">
+                <Link
+                  href={`/publisher/${book.publisher.slug}`}
+                  className="text-amber-800 underline hover:text-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+                >
+                  {book.publisher.name}
+                </Link>
+              </dd>
             </div>
             <div className="rounded-lg border border-stone-200 bg-white p-3">
               <dt className="text-stone-500">امتیاز</dt>
