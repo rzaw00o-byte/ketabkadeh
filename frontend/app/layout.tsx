@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { themeBootstrap } from "@/lib/theme";
+import PwaRegistration from "@/components/PwaRegistration";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { AuthProvider } from "@/components/AuthProvider";
@@ -36,6 +37,8 @@ export const metadata: Metadata = {
     type: "website",
   },
 
+  icons: { apple: "/pwa-192.png" },
+
   twitter: {
     card: "summary",
   },
@@ -65,6 +68,7 @@ export default function RootLayout({
       </head>
       <body className="bg-paper font-sans text-ink antialiased">
         <div aria-hidden className="grain-overlay" />
+        <PwaRegistration />
 
         <AuthProvider>
           <CartProvider>

@@ -78,11 +78,26 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
+    const pwaHeaders = [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
+        source: "/offline.html",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+    ];
+
     if (process.env.NODE_ENV !== "production") {
-      return [];
+      return pwaHeaders;
     }
 
     return [
+      ...pwaHeaders,
       {
         source: "/fonts/:path*",
         headers: [
