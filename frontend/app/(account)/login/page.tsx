@@ -8,7 +8,7 @@ import { PhoneField, PasswordField } from "@/components/AuthFields";
 import { authError, normalizePhone } from "@/lib/api/auth";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loading } = useAuth();
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -17,7 +17,7 @@ export default function LoginPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || loading) return;
     setErr(null);
     const mobile = normalizePhone(phone);
     if (!/^09[0-9]{9}$/.test(mobile)) {
@@ -32,6 +32,10 @@ export default function LoginPage() {
     } catch (error) {
       setErr(authError(error, "خطا در ورود؛ اتصال اینترنت را بررسی کنید."));
     } finally { setBusy(false); }
+  }
+
+  if (loading) {
+    return <main className="mx-auto max-w-md px-6 py-16 text-ink-soft" role="status">در حال بررسی نشست کاربر…</main>;
   }
 
   return (

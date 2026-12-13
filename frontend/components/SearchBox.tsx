@@ -4,12 +4,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { BookListItem, Paginated } from "@/lib/api/types";
 import { SearchCache } from "@/lib/search-cache";
+import { useAuth } from "@/components/AuthProvider";
 
 type Hit = Pick<BookListItem, "slug" | "title" | "authors">;
 type Result = { query: string; hits: Hit[]; error: boolean };
 
 export default function SearchBox({ onNavigate }: { onNavigate?: () => void } = {}) {
   const router = useRouter();
+  const { loading: authLoading } = useAuth();
   const listId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -25,7 +27,7 @@ export default function SearchBox({ onNavigate }: { onNavigate?: () => void } = 
   const hits = result?.query === query ? result.hits : [];
   const loading = query.length >= 2 && result?.query !== query;
   const hasError = result?.query === query && result.error;
-  const show = open && !composing && query.length >= 2;
+  const show = !authLoading && open && !composing && query.length >= 2;
 
   function close() {
     setOpen(false);
@@ -122,6 +124,7 @@ export default function SearchBox({ onNavigate }: { onNavigate?: () => void } = 
         type="text"
         value={q}
         autoComplete="off"
+        disabled={authLoading}
         maxLength={150}
         placeholder="جستجوی کتاب، نویسنده، ناشر…"
         role="combobox"
@@ -166,7 +169,7 @@ export default function SearchBox({ onNavigate }: { onNavigate?: () => void } = 
             else showAll();
           }
         }}
-        className="w-full rounded-xl border border-saffron/25 bg-paper py-3 ps-4 pe-20 text-sm text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+        className="w-full rounded-xl border border-saffron/25 bg-paper py-3 ps-4 pe-20 text-sm text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20 disabled:opacity-60"
       />
       {q && (
         <button
@@ -181,7 +184,7 @@ export default function SearchBox({ onNavigate }: { onNavigate?: () => void } = 
           className="absolute end-12 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-ink-soft hover:bg-saffron/10"
         >×</button>
       )}
-      <button type="button" onClick={showAll} aria-label="جستجو" disabled={!query || composing} className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg bg-saffron/10 p-2 text-saffron-deep hover:bg-saffron/20 disabled:opacity-40">
+      <button type="button" onClick={showAll} aria-label="جستجو" disabled={authLoading || !query || composing} className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg bg-saffron/10 p-2 text-saffron-deep hover:bg-saffron/20 disabled:opacity-40">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
       </button>
 

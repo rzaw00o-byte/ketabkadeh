@@ -8,7 +8,7 @@ import { inputClass, PhoneField, PasswordField } from "@/components/AuthFields";
 import { authError, normalizePhone } from "@/lib/api/auth";
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, loading } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState({ phone: "", password: "", first_name: "", last_name: "" });
   const [confirm, setConfirm] = useState("");
@@ -17,7 +17,7 @@ export default function RegisterPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || loading) return;
     setErr(null);
     const phone = normalizePhone(form.phone);
     if (!/^09[0-9]{9}$/.test(phone)) { setErr("شماره موبایل باید با 09 شروع شود و ۱۱ رقم باشد."); return; }
@@ -30,6 +30,10 @@ export default function RegisterPage() {
     } catch (error) {
       setErr(authError(error, "خطا در ثبت‌نام؛ اتصال اینترنت را بررسی کنید."));
     } finally { setBusy(false); }
+  }
+
+  if (loading) {
+    return <main className="mx-auto max-w-md px-6 py-16 text-ink-soft" role="status">در حال بررسی نشست کاربر…</main>;
   }
 
   return (

@@ -157,11 +157,25 @@ jobs:
         working-directory: frontend
         run: npm audit
 
-      - name: Frontend Production build
+      - name: Install Playwright test dependencies
+        working-directory: e2e
+        run: npm ci
+
+      - name: Install Chromium for E2E
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Seed isolated browser-test fixtures
+        working-directory: backend
+        env:
+          E2E_FIXTURES: "1"
+        run: python manage.py seed_e2e
+
+      - name: Frontend Production build and E2E
         working-directory: frontend
         env:
           API_INTERNAL_URL: http://localhost:8000/api/v1
-          NEXT_PUBLIC_SITE_URL: http://localhost
+          NEXT_PUBLIC_SITE_URL: http://localhost:3001
           USE_MOCK_API: "false"
           NEXT_TELEMETRY_DISABLED: "1"
         run: |
@@ -171,7 +185,14 @@ jobs:
           ) > /tmp/ketabkadeh-backend.log 2>&1 &
 
           BACKEND_PID=$!
-          trap 'kill "$BACKEND_PID" 2>/dev/null || true' EXIT
+          FRONTEND_PID=""
+          cleanup() {
+            if [ -n "$FRONTEND_PID" ]; then
+              kill "$FRONTEND_PID" 2>/dev/null || true
+            fi
+            kill "$BACKEND_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
 
           READY=0
 
@@ -189,6 +210,38 @@ jobs:
           fi
 
           npm run build
+
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3001 \
+            > "$RUNNER_TEMP/ketabkadeh-frontend.log" 2>&1 &
+          FRONTEND_PID=$!
+          READY=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3001/api/v1/books/e2e-book/ > /dev/null; then
+              READY=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$READY" -ne 1 ]; then
+            cat "$RUNNER_TEMP/ketabkadeh-frontend.log"
+            exit 1
+          fi
+          if ! (cd ../e2e && npm test); then
+            cat "$RUNNER_TEMP/ketabkadeh-frontend.log"
+            cat /tmp/ketabkadeh-backend.log
+            exit 1
+          fi
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Cleanup MinIO
         if: always()

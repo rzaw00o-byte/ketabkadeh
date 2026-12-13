@@ -764,3 +764,9 @@ docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean
 ---
 
 مخزن: https://github.com/rzaw00o-byte/ketabkadeh
+
+### آزمون سرتاسری مرورگر (Playwright)
+
+مسیرهای خرید چاپی، خرید و دانلود الکترونیکی و لغو پرداخت با Chromium و API واقعی
+آزموده می‌شوند. داده‌ها و فایل EPUB ساختگی در محیط مستقل و درگاه Sandbox ساخته می‌شوند.
+دستورهای اجرای محلی، پاک‌سازی محیط تست و مشاهده گزارش در [راهنمای E2E](e2e/README.md) آمده است.
