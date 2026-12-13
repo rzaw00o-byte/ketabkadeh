@@ -37,7 +37,7 @@ export default function AddToCartButton({ editionId, inStock, title, price, form
 
   return <div className="max-w-xs text-end">
     <button type="button" disabled={!ready || busy || !inStock || full} onClick={() => void handleAdd()}
-      className={`rounded-lg px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron ${added ? "bg-success" : "bg-saffron hover:bg-saffron-deep"}`}>
+      className={`rounded-lg px-4 py-2 text-sm font-bold text-on-accent shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron ${added ? "bg-success" : "bg-saffron hover:bg-saffron-deep"}`}>
       {!inStock ? "ناموجود" : added ? "✓ اضافه شد" : full ? (format === "ebook" ? "در سبد خرید" : "حداکثر موجودی در سبد") : !ready ? "در حال آماده‌سازی…" : "افزودن به سبد"}
     </button>
     {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}

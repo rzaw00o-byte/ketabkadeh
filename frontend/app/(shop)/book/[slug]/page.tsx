@@ -187,7 +187,7 @@ export default async function BookPage({ params }: Props) {
   ]);
 
   return (
-    <main className="min-h-screen bg-[#faf6ee] text-stone-900">
+    <main className="min-h-screen bg-paper text-ink">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -281,13 +281,13 @@ export default async function BookPage({ params }: Props) {
               height={book.cover.height ?? 900}
               priority
               sizes="(max-width: 767px) 90vw, 300px"
-              className="h-auto w-full rounded-xl shadow-lg shadow-stone-400/40"
+              className="h-auto w-full rounded-xl shadow-lg shadow-scrim/20"
             />
           ) : (
             <div
               role="img"
               aria-label={`جلد کتاب ${book.title} موجود نیست`}
-              className="flex aspect-2/3 w-full items-center justify-center rounded-xl bg-linear-to-br from-stone-200 to-amber-100 text-stone-500 shadow-inner"
+              className="flex aspect-2/3 w-full items-center justify-center rounded-xl bg-linear-to-br from-paper to-saffron/15 text-ink-soft shadow-inner"
             >
               بدون جلد
             </div>
@@ -296,21 +296,21 @@ export default async function BookPage({ params }: Props) {
 
         <div>
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-            <div className="rounded-lg border border-stone-200 bg-white p-3">
-              <dt className="text-stone-500">ناشر</dt>
+            <div className="rounded-lg border border-saffron/25 bg-surface p-3">
+              <dt className="text-ink-soft">ناشر</dt>
 
               <dd className="mt-1 font-bold">
                 <Link
                   href={`/publisher/${book.publisher.slug}`}
-                  className="text-amber-800 underline hover:text-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+                  className="text-saffron-deep underline hover:text-saffron focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
                 >
                   {book.publisher.name}
                 </Link>
               </dd>
             </div>
 
-            <div className="rounded-lg border border-stone-200 bg-white p-3">
-              <dt className="text-stone-500">امتیاز</dt>
+            <div className="rounded-lg border border-saffron/25 bg-surface p-3">
+              <dt className="text-ink-soft">امتیاز</dt>
 
               <dd className="mt-1 font-bold">
                 {book.rating.average === null
@@ -320,8 +320,8 @@ export default async function BookPage({ params }: Props) {
               </dd>
             </div>
 
-            <div className="rounded-lg border border-stone-200 bg-white p-3">
-              <dt className="text-stone-500">صفحه / سال</dt>
+            <div className="rounded-lg border border-saffron/25 bg-surface p-3">
+              <dt className="text-ink-soft">صفحه / سال</dt>
 
               <dd className="mt-1 font-bold">
                 {formatNumber(book.pages)} صفحه ·{" "}
@@ -330,8 +330,8 @@ export default async function BookPage({ params }: Props) {
             </div>
 
             {book.isbn && (
-              <div className="rounded-lg border border-stone-200 bg-white p-3">
-                <dt className="text-stone-500">شابک</dt>
+              <div className="rounded-lg border border-saffron/25 bg-surface p-3">
+                <dt className="text-ink-soft">شابک</dt>
 
                 <dd className="mt-1 font-bold" dir="ltr">
                   {book.isbn}
@@ -355,20 +355,20 @@ export default async function BookPage({ params }: Props) {
               {book.editions.map((ed) => (
                 <li
                   key={ed.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-saffron/25 bg-surface p-4 shadow-sm"
                 >
                   <div>
                     <span className="font-bold">
                       {FORMAT_LABEL[ed.format]}
                     </span>
 
-                    <span className="mr-3 text-amber-800">
+                    <span className="mr-3 text-saffron-deep">
                       {formatToman(ed.price)}
                     </span>
 
                     {ed.format === "print" &&
                       ed.stock != null && (
-                        <span className="mr-3 text-sm text-stone-500">
+                        <span className="mr-3 text-sm text-ink-soft">
                           موجودی: {formatNumber(ed.stock)}
                         </span>
                       )}
@@ -399,7 +399,7 @@ export default async function BookPage({ params }: Props) {
               درباره‌ی کتاب
             </h2>
 
-            <p className="mt-3 leading-8 text-stone-700">
+            <p className="mt-3 leading-8 text-ink-soft">
               {book.description}
             </p>
           </section>

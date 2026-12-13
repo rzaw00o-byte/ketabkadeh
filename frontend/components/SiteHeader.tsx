@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { cartCount, maxCartQty } from "@/lib/cart";
 import { useCart } from "@/components/CartProvider";
 import SearchBox from "@/components/SearchBox";
+import ThemeSwitch from "@/components/ThemeSwitch";
 import { formatToman } from "@/lib/format";
 import { useAuth } from "@/components/AuthProvider";
 
@@ -94,13 +95,13 @@ export default function SiteHeader() {
           scrolled ? "shadow-md shadow-ink/10" : ""
         }`}
       >
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-3 sm:gap-3 sm:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2 font-extrabold text-ink">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z" fill="var(--color-saffron)" />
               <path d="M20 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z" fill="var(--color-turquoise)" />
             </svg>
-            <span className="text-lg">کتابکده</span>
+            <span className="text-base sm:text-lg">کتابکده</span>
           </Link>
 
           <div className="hidden min-w-0 max-w-md flex-1 md:block">
@@ -147,16 +148,18 @@ export default function SiteHeader() {
             )}
           </div>
 
+          <ThemeSwitch />
+
           <button
             ref={cartBtnRef}
             type="button"
             onClick={() => setOpen(true)}
             aria-label={`سبد خرید، ${count} قلم`}
-            className="relative shrink-0 rounded-lg bg-ink px-3 py-2 text-sm font-bold text-parchment transition-colors hover:bg-saffron-deep"
+            className="relative shrink-0 rounded-lg bg-ink px-3 py-2 text-sm font-bold text-parchment transition-colors hover:bg-ink/80"
           >
             سبد
             {count > 0 && (
-              <span className="absolute -left-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-lacquer px-1 text-xs font-extrabold text-white">
+              <span className="absolute -left-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-lacquer px-1 text-xs font-extrabold text-on-accent">
                 {count}
               </span>
             )}
@@ -220,7 +223,7 @@ export default function SiteHeader() {
             type="button"
             aria-label="بستن سبد"
             onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-ink/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-scrim/60 backdrop-blur-sm"
           />
           <aside className="absolute inset-y-0 left-0 flex w-full max-w-md flex-col bg-parchment shadow-2xl">
             <div className="flex items-center justify-between border-b border-saffron/20 px-5 py-4">
@@ -253,7 +256,7 @@ export default function SiteHeader() {
               <>
                 <ul className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-5">
                   {entries.map(([id, e]) => (
-                    <li key={id} className="rounded-xl border border-saffron/20 bg-white p-4">
+                    <li key={id} className="rounded-xl border border-saffron/20 bg-surface p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="font-bold">{e.title}</p>
@@ -315,7 +318,7 @@ export default function SiteHeader() {
                     <Link
                       href="/cart"
                       onClick={() => setOpen(false)}
-                      className="ms-auto rounded-lg bg-saffron px-4 py-2 text-sm font-bold text-white hover:bg-saffron-deep"
+                      className="ms-auto rounded-lg bg-saffron px-4 py-2 text-sm font-bold text-on-accent hover:bg-saffron-deep"
                     >
                       مشاهده سبد خرید
                     </Link>

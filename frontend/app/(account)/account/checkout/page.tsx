@@ -350,7 +350,7 @@ function CheckoutContent() {
                     type="button"
                     disabled={busy}
                     onClick={() => void pay(true)}
-                    className="rounded-xl bg-turquoise px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
+                    className="rounded-xl bg-turquoise px-4 py-3 text-sm font-bold text-on-accent disabled:opacity-50"
                   >
                     شبیه‌سازی پرداخت موفق
                   </button>
@@ -369,7 +369,7 @@ function CheckoutContent() {
                   type="button"
                   disabled={busy}
                   onClick={() => void resume()}
-                  className="rounded-xl bg-saffron px-4 py-3 font-bold text-white disabled:opacity-50"
+                  className="rounded-xl bg-saffron px-4 py-3 font-bold text-on-accent disabled:opacity-50"
                 >
                   ادامه پرداخت
                 </button>
@@ -400,7 +400,7 @@ function CheckoutContent() {
                 type="button"
                 disabled={busy}
                 onClick={() => void dl(grant.token)}
-                className="block w-full rounded-xl bg-saffron px-4 py-3 font-bold text-white disabled:opacity-50"
+                className="block w-full rounded-xl bg-saffron px-4 py-3 font-bold text-on-accent disabled:opacity-50"
               >
                 دانلود {grant.title}
               </button>

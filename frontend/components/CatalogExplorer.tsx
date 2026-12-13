@@ -150,7 +150,7 @@ export default function CatalogExplorer({ initialData }: Props) {
             <span className="text-sm font-bold text-ink-soft">نوع کتاب</span>
             <div role="group" aria-label="نوع کتاب" className="flex gap-1">
               {FORMAT_OPTIONS.map((option) => (
-                <button key={option.value} type="button" aria-pressed={filters.format === option.value} onClick={() => update("format", option.value)} className={`rounded-xl px-3 py-2 text-sm font-bold transition-colors ${filters.format === option.value ? "bg-linear-to-l from-saffron to-lacquer text-white" : "bg-paper text-ink-soft hover:bg-saffron/15"}`}>
+                <button key={option.value} type="button" aria-pressed={filters.format === option.value} onClick={() => update("format", option.value)} className={`rounded-xl px-3 py-2 text-sm font-bold transition-colors ${filters.format === option.value ? "bg-linear-to-l from-saffron to-lacquer text-on-accent" : "bg-paper text-ink-soft hover:bg-saffron/15"}`}>
                   {option.label}
                 </button>
               ))}
@@ -189,7 +189,7 @@ export default function CatalogExplorer({ initialData }: Props) {
       ) : failed ? (
         <div role="alert" className="mt-4 rounded-xl border border-danger/25 bg-parchment p-6 text-center">
           <p className="text-sm font-bold text-danger">دریافت کتاب‌ها با مشکل مواجه شد.</p>
-          <button type="button" onClick={() => setRetry((old) => old + 1)} className="mt-3 rounded-xl bg-saffron px-4 py-2 text-sm font-bold text-white">تلاش دوباره</button>
+          <button type="button" onClick={() => setRetry((old) => old + 1)} className="mt-3 rounded-xl bg-saffron px-4 py-2 text-sm font-bold text-on-accent">تلاش دوباره</button>
         </div>
       ) : loading ? (
         <div role="status" aria-live="polite" className="mt-4">

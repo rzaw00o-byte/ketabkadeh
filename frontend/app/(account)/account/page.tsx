@@ -41,7 +41,7 @@ function ProfileEditor({ user }: { user: AuthUser }) {
         <input value={last} autoComplete="family-name" maxLength={150} onChange={(e) => { setLast(e.target.value); setMessage(null); }} className={inputClass} />
       </label>
       {message && <p role={message.ok ? "status" : "alert"} className={`rounded-lg p-3 text-sm ${message.ok ? "bg-turquoise/10 text-turquoise" : "bg-danger/10 text-danger"}`}>{message.text}</p>}
-      <button disabled={busy} type="submit" className="rounded-xl bg-saffron px-6 py-3 font-bold text-white hover:bg-saffron-deep disabled:opacity-60">{busy ? "در حال ذخیره…" : "ذخیره تغییرات"}</button>
+      <button disabled={busy} type="submit" className="rounded-xl bg-saffron px-6 py-3 font-bold text-on-accent hover:bg-saffron-deep disabled:opacity-60">{busy ? "در حال ذخیره…" : "ذخیره تغییرات"}</button>
     </form>
   );
 }

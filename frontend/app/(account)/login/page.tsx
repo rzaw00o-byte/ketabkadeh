@@ -42,7 +42,7 @@ export default function LoginPage() {
         <PhoneField value={phone} onChange={setPhone} />
         <PasswordField value={password} onChange={setPassword} />
         {err && <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm text-danger">{err}</p>}
-        <button type="submit" disabled={busy} className="w-full rounded-xl bg-saffron px-6 py-3 font-extrabold text-white hover:bg-saffron-deep disabled:opacity-60">
+        <button type="submit" disabled={busy} className="w-full rounded-xl bg-saffron px-6 py-3 font-extrabold text-on-accent hover:bg-saffron-deep disabled:opacity-60">
           {busy ? "در حال ورود…" : "ورود"}
         </button>
         <p className="text-sm text-ink-soft">حساب ندارید؟ <Link href="/register" className="font-bold text-turquoise underline">ثبت‌نام</Link></p>

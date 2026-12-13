@@ -59,7 +59,7 @@ export default function OrdersPage() {
         <Link href={`/account/checkout?order=${encodeURIComponent(order.code)}`} className="text-turquoise underline">ادامه پرداخت</Link>
         <button type="button" disabled={busy} onClick={() => void cancel(order.code)} className="text-danger underline disabled:opacity-50">لغو سفارش</button>
       </div>}
-      {order.status === "paid" && order.grants?.map((grant) => <button type="button" key={grant.token} disabled={busy} onClick={() => void dl(grant.token)} className="block rounded-lg bg-saffron px-3 py-2 text-sm font-bold text-white disabled:opacity-50">دانلود {grant.title}</button>)}
+      {order.status === "paid" && order.grants?.map((grant) => <button type="button" key={grant.token} disabled={busy} onClick={() => void dl(grant.token)} className="block rounded-lg bg-saffron px-3 py-2 text-sm font-bold text-on-accent disabled:opacity-50">دانلود {grant.title}</button>)}
     </li>)}{orders.length === 0 && !error && <li className="text-ink-soft">سفارشی نیست.</li>}</ul>
   </main>;
 }

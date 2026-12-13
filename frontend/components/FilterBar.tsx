@@ -43,7 +43,7 @@ export default function FilterBar({ action, values, showQuery }: Props) {
         <input type="checkbox" name="in_stock" value="true" defaultChecked={values.in_stock === "true"} className="h-4 w-4 accent-saffron" />
         فقط موجود
       </label>
-      <button type="submit" className="rounded-lg bg-saffron px-5 py-2 font-extrabold text-white hover:bg-saffron-deep">اعمال</button>
+      <button type="submit" className="rounded-lg bg-saffron px-5 py-2 font-extrabold text-on-accent hover:bg-saffron-deep">اعمال</button>
       <a href={action} className="rounded-lg px-3 py-2 text-sm font-bold text-lacquer underline hover:text-danger">پاک‌کردن</a>
     </form>
   );

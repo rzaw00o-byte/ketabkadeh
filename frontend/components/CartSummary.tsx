@@ -27,7 +27,7 @@ export default function CartSummary({ authenticated, checkout = false, onCheckou
       <svg className="mx-auto h-16 w-16 text-saffron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="M3 3h2l2.4 12h12l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
       <h2 className="mt-4 text-xl font-extrabold">سبد خرید شما خالی است</h2>
       <p className="mt-2 text-sm text-ink-soft">کتاب بعدی‌ات را از کاتالوگ انتخاب کن.</p>
-      <Link href="/#catalog" className="mt-5 inline-block rounded-xl bg-saffron px-5 py-3 font-bold text-white hover:bg-saffron-deep">کاوش کتاب‌ها</Link>
+      <Link href="/#catalog" className="mt-5 inline-block rounded-xl bg-saffron px-5 py-3 font-bold text-on-accent hover:bg-saffron-deep">کاوش کتاب‌ها</Link>
     </div> : <div className={`grid items-start gap-5 ${checkout ? "grid-cols-1" : "lg:grid-cols-[minmax(0,1fr)_320px]"}`}>
       <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-extrabold">{formatNumber(cartCount(cart))} نسخه در سبد خرید</h2><div className="flex items-center gap-3">
@@ -65,7 +65,7 @@ export default function CartSummary({ authenticated, checkout = false, onCheckou
         </dl>
         <p className="mt-3 text-xs leading-6 text-ink-soft">{!authenticated ? "مبلغ فعلی تخمینی است. قیمت و موجودی پس از ورود از سرور بررسی می‌شوند." : hasPrint ? "هزینه ارسال پستی ثابت است." : "نسخه الکترونیکی هزینه ارسال ندارد."}</p>
         {blocked && <p role="alert" className="mt-3 text-sm text-danger">ابتدا تعداد کتاب‌های ناموجود یا دارای محدودیت را اصلاح کنید.</p>}
-        {checkout ? <button type="button" disabled={disabled || blocked || pendingItems.length > 0} onClick={onCheckout} className="mt-5 w-full rounded-xl bg-saffron px-4 py-3 font-bold text-white hover:bg-saffron-deep disabled:opacity-50">{submitting ? "در حال ثبت سفارش…" : "ادامه به پرداخت آزمایشی"}</button> : disabled || blocked || pendingItems.length > 0 ? <button type="button" disabled className="mt-5 w-full rounded-xl bg-saffron px-4 py-3 font-bold text-white opacity-50">ادامه خرید</button> : <Link href={authenticated ? "/account/checkout" : "/login"} className="mt-5 block rounded-xl bg-saffron px-4 py-3 text-center font-bold text-white hover:bg-saffron-deep">{authenticated ? "ادامه به تسویه حساب" : "ورود برای ادامه خرید"}</Link>}
+        {checkout ? <button type="button" disabled={disabled || blocked || pendingItems.length > 0} onClick={onCheckout} className="mt-5 w-full rounded-xl bg-saffron px-4 py-3 font-bold text-on-accent hover:bg-saffron-deep disabled:opacity-50">{submitting ? "در حال ثبت سفارش…" : "ادامه به پرداخت آزمایشی"}</button> : disabled || blocked || pendingItems.length > 0 ? <button type="button" disabled className="mt-5 w-full rounded-xl bg-saffron px-4 py-3 font-bold text-on-accent opacity-50">ادامه خرید</button> : <Link href={authenticated ? "/account/checkout" : "/login"} className="mt-5 block rounded-xl bg-saffron px-4 py-3 text-center font-bold text-on-accent hover:bg-saffron-deep">{authenticated ? "ادامه به تسویه حساب" : "ورود برای ادامه خرید"}</Link>}
         <Link href="/#catalog" className="mt-3 block text-center text-sm font-bold text-turquoise hover:underline">ادامه انتخاب کتاب</Link>
       </aside>
     </div>}

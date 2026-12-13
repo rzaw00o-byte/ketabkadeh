@@ -138,7 +138,7 @@ function BookReviews({ slug }: { slug: string }) {
           <button
             type="submit"
             disabled={busy || loading}
-            className="rounded-xl bg-saffron px-5 py-2 font-extrabold text-white hover:bg-saffron-deep disabled:opacity-60"
+            className="rounded-xl bg-saffron px-5 py-2 font-extrabold text-on-accent hover:bg-saffron-deep disabled:opacity-60"
           >
             {busy ? "در حال ثبت…" : "ثبت نظر"}
           </button>

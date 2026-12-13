@@ -47,8 +47,8 @@ export default async function Home() {
   return (
     <main className="min-h-screen">
      <header
-        className="relative overflow-hidden bg-ink text-paper"
-        style={{ backgroundColor: "var(--color-ink)" }}
+        className="relative overflow-hidden bg-hero text-hero-text"
+        style={{ backgroundColor: "var(--color-hero)" }}
       >
         <div
           aria-hidden
@@ -62,41 +62,41 @@ export default async function Home() {
         <div aria-hidden className="orb -right-16 -bottom-24 h-80 w-80 bg-saffron/40" style={{ animationDelay: "-8s" }} />
 
         <div className="relative mx-auto max-w-6xl px-6 py-20">
-          <p className="rise text-sm font-bold tracking-wide text-saffron">فروشگاه اینترنتی کتاب</p>
+          <p className="rise text-sm font-bold tracking-wide text-hero-gold">فروشگاه اینترنتی کتاب</p>
           <h1 className="rise mt-3 text-5xl font-extrabold leading-tight md:text-6xl" style={{ animationDelay: "80ms" }}>
             کتابکده
           </h1>
-          <p className="rise mt-5 max-w-2xl text-lg leading-9 text-paper/80" style={{ animationDelay: "160ms" }}>
+          <p className="rise mt-5 max-w-2xl text-lg leading-9 text-hero-text/80" style={{ animationDelay: "160ms" }}>
             کتاب چاپی را با ارسال پستی و کتاب الکترونیکی را با دریافت آنی پس از پرداخت بخرید.
             جستجو کنید، فیلتر کنید و نسخهٔ مناسب خود را انتخاب کنید.
           </p>
           <div className="rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
-             <a href="#catalog" className="rounded-xl bg-saffron bg-linear-to-l from-saffron to-lacquer px-6 py-3 font-extrabold text-white shadow-lg shadow-lacquer/30 transition-transform hover:scale-105">
+             <a href="#catalog" className="rounded-xl bg-saffron bg-linear-to-l from-saffron to-lacquer px-6 py-3 font-extrabold text-on-accent shadow-lg shadow-lacquer/30 transition-transform hover:scale-105">
               کاوش کتاب‌ها
             </a>
-            <a href="#why" className="rounded-xl border border-paper/30 px-6 py-3 font-extrabold text-paper transition-colors hover:bg-paper/10">
+            <a href="#why" className="rounded-xl border border-hero-text/30 px-6 py-3 font-extrabold text-hero-text transition-colors hover:bg-hero-text/10">
               چرا کتابکده؟
             </a>
           </div>
           <dl className="rise mt-12 flex flex-wrap gap-10" style={{ animationDelay: "320ms" }}>
             <div>
-              <dt className="text-sm text-paper/60">عنوان فعال</dt>
-              <dd className="text-3xl font-extrabold text-saffron">{data.count}</dd>
+              <dt className="text-sm text-hero-text/80">عنوان فعال</dt>
+              <dd className="text-3xl font-extrabold text-hero-gold">{data.count}</dd>
             </div>
             <div>
-              <dt className="text-sm text-paper/60">قالب</dt>
-              <dd className="text-3xl font-extrabold text-turquoise">چاپی + الکترونیکی</dd>
+              <dt className="text-sm text-hero-text/80">قالب</dt>
+              <dd className="text-3xl font-extrabold text-hero-teal">چاپی + الکترونیکی</dd>
             </div>
             <div>
-              <dt className="text-sm text-paper/60">دریافت الکترونیکی</dt>
-              <dd className="text-3xl font-extrabold text-lacquer">آنی</dd>
+              <dt className="text-sm text-hero-text/80">دریافت الکترونیکی</dt>
+              <dd className="text-3xl font-extrabold text-hero-rose">آنی</dd>
             </div>
           </dl>
         </div>
 
         {authors.length > 0 && (
-          <div className="relative border-t border-paper/10 py-4" dir="ltr">
-            <div className="marquee-track text-sm font-bold text-paper/50">
+          <div className="relative border-t border-hero-text/10 py-4" dir="ltr">
+            <div className="marquee-track text-sm font-bold text-hero-text/75">
               {[...authors, ...authors].map((name, i) => (
                 <span key={`${name}-${i}`} aria-hidden={i >= authors.length}>
                   {name} ✦

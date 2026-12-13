@@ -149,6 +149,10 @@ jobs:
         working-directory: frontend
         run: npx eslint . --max-warnings=0
 
+      - name: Frontend unit tests
+        working-directory: frontend
+        run: node --experimental-strip-types --test tests/*.test.mjs
+
       - name: Frontend security audit
         working-directory: frontend
         run: npm audit

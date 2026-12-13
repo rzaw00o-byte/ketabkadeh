@@ -69,7 +69,7 @@ export default function BookCard({
         )}
 
         <span
-          className={`absolute right-3 top-3 rounded-full px-2 py-0.5 text-xs font-bold text-white ${
+          className={`absolute right-3 top-3 rounded-full px-2 py-0.5 text-xs font-bold text-on-accent ${
             book.in_stock ? "bg-success" : "bg-danger"
           }`}
         >

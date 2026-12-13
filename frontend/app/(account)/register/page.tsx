@@ -50,7 +50,7 @@ export default function RegisterPage() {
         <p className="text-xs text-ink-soft">حداقل ۸ نویسه، غیرقابل حدس و غیرمشابه با شماره موبایل.</p>
         <PasswordField newPassword name="password_confirmation" label="تکرار گذرواژه" value={confirm} onChange={setConfirm} />
         {err && <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm text-danger">{err}</p>}
-        <button type="submit" disabled={busy} className="w-full rounded-xl bg-saffron px-6 py-3 font-extrabold text-white hover:bg-saffron-deep disabled:opacity-60">
+        <button type="submit" disabled={busy} className="w-full rounded-xl bg-saffron px-6 py-3 font-extrabold text-on-accent hover:bg-saffron-deep disabled:opacity-60">
           {busy ? "در حال ثبت‌نام…" : "ثبت‌نام"}
         </button>
         <p className="text-sm text-ink-soft">حساب دارید؟ <Link href="/login" className="font-bold text-turquoise underline">ورود</Link></p>
