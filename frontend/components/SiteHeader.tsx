@@ -176,7 +176,7 @@ export default function SiteHeader() {
         {menu && (
           <div className="space-y-2 border-t border-saffron/20 bg-parchment px-4 py-3 lg:hidden">
             <div className="md:hidden">
-              <SearchBox />
+              <SearchBox onNavigate={() => setMenu(false)} />
             </div>
             <nav aria-label="ناوبری همراه" className="flex flex-col">
               {NAV.map((n) => (

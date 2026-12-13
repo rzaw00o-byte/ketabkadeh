@@ -3,11 +3,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { BookListItem, Paginated } from "@/lib/api/types";
+import { SearchCache } from "@/lib/search-cache";
 
 type Hit = Pick<BookListItem, "slug" | "title" | "authors">;
 type Result = { query: string; hits: Hit[]; error: boolean };
 
-export default function SearchBox() {
+export default function SearchBox({ onNavigate }: { onNavigate?: () => void } = {}) {
   const router = useRouter();
   const listId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -16,12 +17,15 @@ export default function SearchBox() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [result, setResult] = useState<Result | null>(null);
+  const [composing, setComposing] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [cache] = useState(() => new SearchCache<Hit[]>());
 
   const query = q.trim();
   const hits = result?.query === query ? result.hits : [];
   const loading = query.length >= 2 && result?.query !== query;
   const hasError = result?.query === query && result.error;
-  const show = open && query.length >= 2;
+  const show = open && !composing && query.length >= 2;
 
   function close() {
     setOpen(false);
@@ -29,9 +33,15 @@ export default function SearchBox() {
   }
 
   useEffect(() => {
-    if (query.length < 2) return;
+    if (!show) return;
+    const cached = cache.get(query);
     const controller = new AbortController();
     const timer = setTimeout(async () => {
+      if (cached !== undefined) {
+        setResult({ query, hits: cached, error: false });
+        setActive(-1);
+        return;
+      }
       try {
         const params = new URLSearchParams({ q: query, page_size: "6" });
         const res = await fetch(`/api/v1/books/?${params}`, {
@@ -41,7 +51,9 @@ export default function SearchBox() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as Paginated<Hit>;
         if (!controller.signal.aborted) {
-          setResult({ query, hits: Array.isArray(data.results) ? data.results.slice(0, 6) : [], error: false });
+          const nextHits = Array.isArray(data.results) ? data.results.slice(0, 6) : [];
+          cache.set(query, nextHits);
+          setResult({ query, hits: nextHits, error: false });
           setActive(-1);
         }
       } catch {
@@ -50,12 +62,12 @@ export default function SearchBox() {
           setActive(-1);
         }
       }
-    }, 250);
+    }, cached !== undefined ? 0 : 250);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, show, composing, attempt, cache]);
 
   useEffect(() => {
     function outside(event: Event) {
@@ -80,12 +92,14 @@ export default function SearchBox() {
 
   function selectBook(book: Hit) {
     close();
+    onNavigate?.();
     router.push(`/book/${encodeURIComponent(book.slug)}`);
   }
 
   function showAll() {
-    if (!query) return;
+    if (!query || composing) return;
     close();
+    onNavigate?.();
     router.push(`/search?${new URLSearchParams({ q: query })}`);
   }
 
@@ -94,7 +108,7 @@ export default function SearchBox() {
       ref={boxRef}
       className="relative min-w-0 max-w-md flex-1"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
+        if (event.key === "Escape" && open && !composing && !event.nativeEvent.isComposing) {
           event.preventDefault();
           event.stopPropagation();
           inputRef.current?.focus();
@@ -123,10 +137,20 @@ export default function SearchBox() {
           setActive(-1);
           setOpen(true);
         }}
+        onCompositionStart={() => {
+          setComposing(true);
+          setActive(-1);
+        }}
+        onCompositionEnd={(event) => {
+          setQ(event.currentTarget.value);
+          setResult(null);
+          setComposing(false);
+          setOpen(true);
+        }}
         onFocus={() => setOpen(true)}
         onClick={() => setOpen(true)}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+          if (composing || event.nativeEvent.isComposing || event.keyCode === 229) return;
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             if (!hits.length) return;
             event.preventDefault();
@@ -157,14 +181,23 @@ export default function SearchBox() {
           className="absolute end-12 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-ink-soft hover:bg-saffron/10"
         >×</button>
       )}
-      <button type="button" onClick={showAll} aria-label="جستجو" disabled={!query} className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg bg-saffron/10 p-2 text-saffron-deep hover:bg-saffron/20 disabled:opacity-40">
+      <button type="button" onClick={showAll} aria-label="جستجو" disabled={!query || composing} className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg bg-saffron/10 p-2 text-saffron-deep hover:bg-saffron/20 disabled:opacity-40">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
       </button>
 
       {show && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-saffron/25 bg-parchment shadow-xl">
           {loading && <p role="status" className="p-4 text-center text-sm text-ink-soft">در حال جستجو…</p>}
-          {hasError && <p role="status" className="p-4 text-center text-sm text-lacquer">خطا در دریافت نتایج جستجو.</p>}
+          {hasError && (
+            <div className="p-4 text-center text-sm text-lacquer">
+              <p role="status">خطا در دریافت نتایج جستجو.</p>
+              <button type="button" className="mt-2 font-bold underline" onClick={() => {
+                inputRef.current?.focus();
+                setResult(null);
+                setAttempt((previous) => previous + 1);
+              }}>تلاش مجدد</button>
+            </div>
+          )}
           {!loading && !hasError && !hits.length && <p role="status" className="p-4 text-center text-sm text-ink-soft">کتابی پیدا نشد.</p>}
           {hits.length > 0 && (
             <ul id={listId} role="listbox" aria-label="کتاب‌های پیشنهادی" className="max-h-80 overflow-y-auto">
