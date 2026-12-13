@@ -84,7 +84,8 @@ services:
       - frontend
 
   lighthouse:
-    image: node:22-bookworm
+    build: ./docs/lighthouse/runner
+    image: ketabkadeh/lighthouse:13.8.0
     profiles: [audit]
     extra_hosts:
       - localhost:host-gateway
@@ -93,11 +94,7 @@ services:
       - CHROME_PATH=/usr/bin/chromium
     volumes:
       - ./docs/lighthouse:/audit
-    command: >-
-      apt-get update -qq &&
-      apt-get install -y -qq --no-install-recommends chromium >/dev/null &&
-      npm install -g lighthouse --silent &&
-      node run-audit.mjs
+    command: ["node", "run-audit.mjs"]
 
   web-prod:
     extends:

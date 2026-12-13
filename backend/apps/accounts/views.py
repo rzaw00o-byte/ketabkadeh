@@ -276,6 +276,33 @@ class LogoutView(PublicAuthView):
         return _clear_cookies(Response(status=status.HTTP_204_NO_CONTENT))
 
 
+# --- Session discovery ---
+
+
+class SessionView(AuthResponseView):
+    permission_classes = [permissions.AllowAny]
+
+    @extend_schema(
+        tags=["Accounts"],
+        summary="بررسی نشست کاربر",
+        description="نمایش کاربر فعلی یا نشست مهمان، بدون ارسال توکن به فرانت‌اند.",
+        responses={
+            200: inline_serializer(
+                name="SessionState",
+                fields={
+                    "user": UserSerializer(allow_null=True),
+                    "can_refresh": serializers.BooleanField(),
+                },
+            ),
+        },
+    )
+    def get(self, request):
+        if request.user.is_authenticated:
+            return Response({"user": UserSerializer(request.user).data, "can_refresh": False})
+        _, refresh_name = _cookie_names()
+        return Response({"user": None, "can_refresh": bool(request.COOKIES.get(refresh_name))})
+
+
 # --- User profile ---
 
 

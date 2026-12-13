@@ -1,4 +1,4 @@
-import { apiFetch, ApiError } from "./client";
+import { apiFetch, ApiError, refreshSession } from "./client";
 
 export type AuthUser = {
   id: number;
@@ -27,12 +27,13 @@ export async function logout(): Promise<void> {
 }
 
 export async function me(): Promise<AuthUser | null> {
-  try {
-    return await apiFetch<AuthUser>("/auth/me/", { cache: "no-store" });
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 401) return null;
-    throw e;
-  }
+  type SessionState = { user: AuthUser | null; can_refresh: boolean };
+  const getSession = () =>
+    apiFetch<SessionState>("/auth/session/", { cache: "no-store" });
+  const session = await getSession();
+  if (session.user || !session.can_refresh) return session.user;
+  if (!(await refreshSession())) return null;
+  return (await getSession()).user;
 }
 
 export type ProfilePayload = Pick<AuthUser, "first_name" | "last_name">;

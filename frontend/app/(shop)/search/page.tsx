@@ -27,6 +27,7 @@ export default async function SearchPage({ searchParams }: Props) {
       <div className="mt-4">
         <FilterBar action="/search" values={values} showQuery />
       </div>
+      <h2 className="sr-only">نتایج جستجو</h2>
       <BookResults data={data} basePath="/search" query={values} />
     </main>
   );

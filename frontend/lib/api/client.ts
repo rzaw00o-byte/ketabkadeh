@@ -62,7 +62,7 @@ function csrfToken(): Promise<string> {
 // Concurrent 401 responses share a single refresh request.
 let refreshing: Promise<boolean> | null = null;
 
-function refreshSession(): Promise<boolean> {
+export function refreshSession(): Promise<boolean> {
   if (!refreshing) {
     refreshing = (async () => {
       const token = await csrfToken();
@@ -72,8 +72,12 @@ function refreshSession(): Promise<boolean> {
         cache: "no-store",
         headers: { Accept: "application/json", "X-CSRFToken": token },
       });
-      if (res.status === 401) return false;
+      if (res.status === 401) {
+        await res.text();
+        return false;
+      }
       if (!res.ok) throw await responseError(res);
+      await res.text();
       return true;
     })().finally(() => { refreshing = null; });
   }
@@ -81,7 +85,7 @@ function refreshSession(): Promise<boolean> {
 }
 
 const AUTH_ACTIONS = new Set([
-  "/auth/login/", "/auth/register/", "/auth/logout/", "/auth/refresh/", "/auth/csrf/",
+  "/auth/login/", "/auth/register/", "/auth/logout/", "/auth/refresh/", "/auth/csrf/", "/auth/session/",
 ]);
 
 export async function apiFetch<T>(
@@ -114,7 +118,10 @@ export async function apiFetch<T>(
   let res = await send();
   // Only retry 401, never network failures or ambiguous write errors.
   if (browser && !authAction && res.status === 401 && !init.signal?.aborted) {
+    // Consume the rejected response before refreshing, even if refresh fails.
+    const rejected = await responseError(res);
     if (await refreshSession()) res = await send();
+    else throw rejected;
   }
   if (!res.ok) throw await responseError(res);
   if (res.status === 204) return undefined as T;

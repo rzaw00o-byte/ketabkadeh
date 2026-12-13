@@ -50,6 +50,33 @@ def test_me_without_cookie_unauthorized(client):
     assert client.get("/api/v1/auth/me/").status_code == 401
 
 
+def test_guest_session_does_not_require_refresh(client):
+    response = client.get("/api/v1/auth/session/")
+    assert response.status_code == 200
+    assert response.json() == {"user": None, "can_refresh": False}
+    assert "no-store" in response["Cache-Control"]
+    assert client.get("/api/v1/auth/me/").status_code == 401
+
+
+def test_session_authenticated_and_refresh_hint(client):
+    response = client.post(
+        "/api/v1/auth/register/",
+        {"phone": "09120000013", "password": "Str0ng!Pass-123"},
+        content_type="application/json",
+    )
+    assert response.status_code == 201
+    session = client.get("/api/v1/auth/session/").json()
+    assert session["user"]["phone"] == "09120000013"
+    assert session["can_refresh"] is False
+    client.cookies["access_token"] = "invalid"
+    assert client.get("/api/v1/auth/session/").json() == {
+        "user": None,
+        "can_refresh": True,
+    }
+    assert client.post("/api/v1/auth/refresh/").status_code == 200
+    assert client.get("/api/v1/auth/session/").json()["user"]["phone"] == "09120000013"
+
+
 def test_refresh_rotates_access(client):
     client.post(
         "/api/v1/auth/register/",
