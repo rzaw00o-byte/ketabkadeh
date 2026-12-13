@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { cartError } from "@/components/CartProvider";
-import { cancelOrder, downloadUrl, listOrders, type Order } from "@/lib/api/commerce";
+import { cancelOrder, downloadUrl, listOrders, shippingLabels, type Order } from "@/lib/api/commerce";
 import { formatToman } from "@/lib/format";
 
 const labels: Record<string, string> = { pending: "در انتظار پرداخت", paid: "پرداخت‌شده", cancelled: "لغوشده" };
@@ -52,6 +52,7 @@ export default function OrdersPage() {
       <div className="flex flex-wrap justify-between gap-2"><code dir="ltr" className="break-all text-xs">{order.code}</code><span className={order.status === "paid" ? "font-bold text-turquoise" : "font-bold text-ink-soft"}>{labels[order.status] ?? order.status}</span></div>
       <p className="text-xs text-ink-soft">{new Date(order.created_at).toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })}</p>
       <ul className="text-sm text-ink-soft">{order.items.map((item) => <li key={item.edition}>{item.title} × {item.qty}</li>)}</ul>
+      {order.status === "paid" && order.items.some((item) => item.format === "print") && <p className="text-sm font-bold">وضعیت ارسال: {shippingLabels[order.shipping_status]}</p>}
       {order.address && <p className="break-words text-sm">آدرس: {order.address}</p>}
       <p className="font-bold text-saffron-deep">{formatToman(Number(order.total))}</p>
       {order.status === "pending" && <div className="flex flex-wrap gap-4 text-sm font-bold">

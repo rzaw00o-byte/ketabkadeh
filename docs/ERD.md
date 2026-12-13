@@ -118,6 +118,7 @@ erDiagram
         bigint user_id FK
         varchar(32) code UK
         varchar(10) status
+        varchar(12) shipping_status
         decimal subtotal "precision 12 scale 0"
         decimal shipping "precision 12 scale 0"
         decimal total "precision 12 scale 0"
@@ -210,7 +211,7 @@ erDiagram
 
 ### سفارش
 
-`Order` به کاربر وابسته است و وضعیت `pending`، `paid` یا `cancelled` دارد. پیش‌فرض `pending` است. `code` رشته یکتای ۳۲ نویسه‌ای است که هنگام خالی بودن با `uuid.uuid4().hex` تولید می‌شود. مبالغ `subtotal`، `shipping` و `total` پیش‌فرض صفر دارند. آدرس ارسال می‌تواند خالی باشد.
+`Order` به کاربر وابسته است و وضعیت `pending`، `paid` یا `cancelled` دارد. پیش‌فرض `pending` است. فیلد `shipping_status` مستقل است: `not_started`، `preparing`، `shipped`، `delivered`. `code` رشته یکتای ۳۲ نویسه‌ای است که هنگام خالی بودن با `uuid.uuid4().hex` تولید می‌شود. مبالغ `subtotal`، `shipping` و `total` پیش‌فرض صفر دارند. آدرس ارسال می‌تواند خالی باشد.
 
 `OrderItem` عنوان، نوع نسخه، قیمت واحد و تعداد را نگهداری می‌کند تا اطلاعات زمان خرید مستقل از تغییرات بعدی کاتالوگ ثبت شوند. `qty` پیش‌فرض یک دارد. ارتباط با `Edition` از نوع PROTECT است؛ نسخه‌ای که قلم سفارش به آن ارجاع داده است از طریق ORM قابل حذف نیست.
 

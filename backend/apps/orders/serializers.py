@@ -32,6 +32,7 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = (
             "code",
             "status",
+            "shipping_status",
             "subtotal",
             "shipping",
             "total",
@@ -40,3 +41,4 @@ class OrderSerializer(serializers.ModelSerializer):
             "items",
             "grants",
         )
+        read_only_fields = ("shipping_status",)

@@ -1,10 +1,13 @@
 from datetime import timedelta
 
 import pytest
+from django.contrib import admin
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.catalog.models import Book, Category, Edition, Publisher
 from apps.orders.models import Order
+from apps.orders.services import advance_shipping
 from apps.payments.models import DownloadGrant, Payment
 
 pytestmark = pytest.mark.django_db
@@ -318,3 +321,82 @@ def test_anonymous_cannot_verify(client, editions):
         ).status_code
         == 401
     )
+
+
+def test_paid_mixed_order_shipping_and_download(client, editions, monkeypatch):
+    _register(client)
+    for edition in editions:
+        assert _add(client, edition.pk).status_code == 201
+    data = _order(client).json()
+    assert data["shipping_status"] == "not_started"
+    code = data["code"]
+    authority = _pay(client, code)
+    payload = {"authority": authority, "status": "ok"}
+    response = client.post("/api/v1/payments/verify/", payload, content_type="application/json")
+    assert response.status_code == 200
+    assert response.json()["shipping_status"] == "preparing"
+    selected = Order.objects.filter(code=code)
+    assert advance_shipping(selected, Order.ShippingStatus.DELIVERED) == 0
+    assert advance_shipping(selected, Order.ShippingStatus.SHIPPED) == 1
+    assert advance_shipping(selected, Order.ShippingStatus.SHIPPED) == 0
+    # Repeated verification must not reset shipping progress.
+    response = client.post("/api/v1/payments/verify/", payload, content_type="application/json")
+    assert response.json()["shipping_status"] == "shipped"
+    assert advance_shipping(selected, Order.ShippingStatus.DELIVERED) == 1
+    assert advance_shipping(selected, Order.ShippingStatus.SHIPPED) == 0
+    order = client.get(f"/api/v1/orders/{code}/").json()
+    assert order["status"] == "paid"
+    assert order["shipping_status"] == "delivered"
+    assert client.get("/api/v1/orders/list/").json()[0]["shipping_status"] == "delivered"
+    assert client.post(f"/api/v1/orders/{code}/cancel/").status_code == 409
+    monkeypatch.setattr("apps.payments.views._presigned", lambda name: "http://fake/obj")
+    token = DownloadGrant.objects.get(order__code=code).token
+    assert client.get(f"/api/v1/downloads/{token}/").status_code == 200
+
+
+@pytest.mark.parametrize("format_index, result", [(0, None), (0, "nok"), (1, "ok")])
+def test_shipping_rejects_unpaid_cancelled_and_digital(client, editions, format_index, result):
+    _register(client)
+    assert _add(client, editions[format_index].pk).status_code == 201
+    code = _order(client).json()["code"]
+    if result:
+        response = client.post(
+            "/api/v1/payments/verify/",
+            {"authority": _pay(client, code), "status": result},
+            content_type="application/json",
+        )
+        assert response.status_code == 200
+    selected = Order.objects.filter(code=code)
+    assert selected.get().shipping_status == "not_started"
+    assert advance_shipping(selected, Order.ShippingStatus.SHIPPED) == 0
+    assert advance_shipping(selected, Order.ShippingStatus.DELIVERED) == 0
+
+
+def test_shipping_admin_actions_require_permission(client, editions, django_user_model, rf):
+    _register(client)
+    assert _add(client, editions[0].pk).status_code == 201
+    code = _order(client).json()["code"]
+    response = client.post(
+        "/api/v1/payments/verify/",
+        {"authority": _pay(client, code), "status": "ok"},
+        content_type="application/json",
+    )
+    assert response.status_code == 200
+    order = Order.objects.get(code=code)
+    staff = django_user_model.objects.create_user(phone="09120000088", is_staff=True)
+    request = rf.get("/admin/orders/order/")
+    request.user = staff
+    model_admin = admin.site._registry[Order]
+    assert "mark_shipped" not in model_admin.get_actions(request)
+    manager = django_user_model.objects.create_superuser(phone="09120000089")
+    request.user = manager
+    assert "mark_shipped" in model_admin.get_actions(request)
+    assert not model_admin.has_change_permission(request, order)
+    client.force_login(manager)
+    url = reverse("admin:orders_order_changelist")
+    for action, expected in [("mark_shipped", "shipped"), ("mark_delivered", "delivered")]:
+        response = client.post(url, {"action": action, "_selected_action": [order.pk]})
+        assert response.status_code == 302
+        order.refresh_from_db()
+        assert order.shipping_status == expected
+        assert order.status == "paid"

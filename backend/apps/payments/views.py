@@ -375,7 +375,9 @@ class VerifyView(APIView):
             payment.save(update_fields=["status"])
 
             order.status = "paid"
-            order.save(update_fields=["status"])
+            if order.items.filter(format="print").exists():
+                order.shipping_status = Order.ShippingStatus.PREPARING
+            order.save(update_fields=["status", "shipping_status"])
 
             for item in order.items.filter(format="ebook"):
                 DownloadGrant.objects.get_or_create(

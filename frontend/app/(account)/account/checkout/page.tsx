@@ -13,6 +13,7 @@ import {
   getOrder,
   initiatePayment,
   verifyPayment,
+  shippingLabels,
   type Order,
 } from "@/lib/api/commerce";
 
@@ -321,6 +322,10 @@ function CheckoutContent() {
               </li>
             ))}
           </ul>
+
+          {order.status === "paid" && order.items.some((item) => item.format === "print") && (
+            <p className="text-sm font-bold">وضعیت ارسال: {shippingLabels[order.shipping_status]}</p>
+          )}
 
           {order.address && (
             <p className="break-words text-sm text-ink-soft">
