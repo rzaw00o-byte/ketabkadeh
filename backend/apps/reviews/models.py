@@ -14,6 +14,7 @@ class Review(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(5)]
     )
     comment = models.TextField(blank=True)
+    is_approved = models.BooleanField("تأیید شده", default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

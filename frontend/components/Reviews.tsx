@@ -86,15 +86,10 @@ function BookReviews({ slug }: { slug: string }) {
         body: { rating, comment: comment.trim() },
         cache: "no-store",
       });
-      // API برای هر کاربر و کتاب یک نظر نگه می‌دارد (ثبت یا ویرایش).
-      setItems((previous) => {
-        const existing = previous.some((item) => item.id === saved.id);
-        return existing
-          ? previous.map((item) => (item.id === saved.id ? saved : item))
-          : [saved, ...previous];
-      });
+      // نظر تازه یا ویرایش‌شده تا تأیید مدیر در فهرست عمومی نیست.
+      setItems((previous) => previous.filter((item) => item.id !== saved.id));
       setComment("");
-      setSuccess("نظر و امتیاز شما با موفقیت ذخیره شد.");
+      setSuccess("نظر و امتیاز شما ثبت شد و پس از تأیید مدیر نمایش داده می‌شود.");
       // دریافت مجدد فهرست از سرور، مستقل از موفقیت ثبت نظر.
       setLoading(true);
       setReload((value) => value + 1);
@@ -147,7 +142,7 @@ function BookReviews({ slug }: { slug: string }) {
           >
             {busy ? "در حال ثبت…" : "ثبت نظر"}
           </button>
-          <p className="text-xs text-ink-soft">برای هر کتاب یک نظر ثبت می‌شود. ثبت مجدد، نظر قبلی شما را به‌روزرسانی می‌کند.</p>
+          <p className="text-xs text-ink-soft">برای هر کتاب یک نظر ثبت می‌شود. ثبت مجدد، نظر قبلی شما را به‌روزرسانی می‌کند. انتشار پس از تأیید مدیر انجام می‌شود.</p>
         </form>
       ) : !authLoading ? (
         <p className="mt-4 rounded-xl border border-saffron/20 bg-parchment p-4 text-sm">

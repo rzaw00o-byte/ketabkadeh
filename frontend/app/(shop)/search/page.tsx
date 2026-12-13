@@ -13,7 +13,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     description:
       "جستجو و فیلتر کتاب‌های چاپی و الکترونیکی کتابکده بر پایه عنوان، نویسنده، دسته و قیمت.",
     alternates: { canonical },
-    robots: { index: !v.q, follow: true },
+    robots: { index: false, follow: true },
   };
 }
 

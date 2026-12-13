@@ -98,7 +98,7 @@ def test_book_rating_uses_reviews(client, book, django_user_model):
     from apps.reviews.models import Review
 
     user = django_user_model.objects.create_user(phone="09123456789", password="Test12345!")
-    Review.objects.create(book=book, user=user, rating=4)
+    Review.objects.create(book=book, user=user, rating=4, is_approved=True)
     assert client.get("/api/v1/books/a/").json()["rating"] == {"average": 4, "count": 1}
 
 

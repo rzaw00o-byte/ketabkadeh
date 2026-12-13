@@ -136,8 +136,10 @@ class BookDetailSerializer(BookListSerializer):
 
     @extend_schema_field(RatingSerializer())
     def get_rating(self, obj):
-        # مدل Review فعلی همهٔ نظرات ثبت‌شده را عمومی نمایش می‌دهد.
-        values = obj.reviews.aggregate(average=Avg("rating"), count=Count("pk"))
+        # فقط نظرات تأییدشده در امتیاز عمومی و داده ساختاریافته محاسبه می‌شوند.
+        values = obj.reviews.filter(is_approved=True).aggregate(
+            average=Avg("rating"), count=Count("pk")
+        )
         if values["average"] is not None:
             values["average"] = round(values["average"], 2)
         return values

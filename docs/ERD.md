@@ -2,7 +2,7 @@
 
 این مستند از هفت فایل `models.py` پروژه استخراج شده و با متادیتای Django و ساختار PostgreSQL محیط توسعه تطبیق داده شده است.
 
-آخرین بررسی: ۹ دسامبر ۲۰۲۶
+آخرین بررسی اجرایی: ۹ دسامبر ۲۰۲۶؛ فیلد تأیید نظر در اصلاحیه بعدی از روی کد به‌روز شد و نیازمند اجرای Migration است.
 
 ## ۱. محدوده و راهنمای نمودار
 
@@ -155,6 +155,7 @@ erDiagram
         bigint user_id FK
         smallint rating
         text comment
+        boolean is_approved
         datetime created_at
     }
     seo_slugredirect {
@@ -221,7 +222,7 @@ erDiagram
 
 ### نظرات
 
-`Review` به کاربر و کتاب وابسته است و ترکیب این دو یکتا است. `rating` از نوع PositiveSmallIntegerField با Validatorهای ۱ و ۵ است؛ قید CheckConstraint مستقل برای بازه ۱ تا ۵ در Meta تعریف نشده است. `comment` می‌تواند خالی باشد. `created_at` زمان ایجاد نظر است و ترتیب پیش‌فرض نظرات نزولی است. مدل فعلی فیلد `is_approved` ندارد. نام عمومی کاربر در Serializer تعیین می‌شود؛ شماره موبایل به عنوان نام جایگزین نمایش داده نمی‌شود.
+`Review` به کاربر و کتاب وابسته است و ترکیب این دو یکتا است. `rating` از نوع PositiveSmallIntegerField با Validatorهای ۱ و ۵ است؛ قید CheckConstraint مستقل برای بازه ۱ تا ۵ در Meta تعریف نشده است. `comment` می‌تواند خالی باشد. `created_at` زمان ایجاد نظر است و ترتیب پیش‌فرض نظرات نزولی است. فیلد `is_approved` وضعیت انتشار نظر را تعیین می‌کند؛ مقدار پیش‌فرض False است و فقط نظرات تأییدشده عمومی هستند. نام عمومی کاربر در Serializer تعیین می‌شود؛ شماره موبایل به عنوان نام جایگزین نمایش داده نمی‌شود.
 
 ### SEO
 
@@ -351,7 +352,7 @@ erDiagram
 | Payment | رابطه یک‌به‌یک با Order، بدون gateway و ref_id؛ مدل پرداخت آزمایشی |
 | DownloadGrant | FK به Order و Edition به‌جای user و order_item؛ مالکیت از سفارش |
 | DownloadGrant | token، max_downloads و used برای کنترل صدور لینک |
-| Review | comment و created_at؛ فاقد is_approved مستقل |
+| Review | comment و created_at؛ is_approved برای تأیید مستقل نظر |
 | SlugRedirect | نگاشت مستقل مسیرها بدون FK |
 
 تفاوت‌ها از مقایسه مدل‌های واقعی با طرح اولیه ثبت شده‌اند؛ دلیل‌های طراحی توضیح فنی هستند و به معنای تأیید استاد نیستند. نبود فیلد تأیید نظر و مدل ساده پرداخت از محدودیت‌های قابل توضیح در دفاع هستند.

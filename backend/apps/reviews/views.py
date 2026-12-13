@@ -41,7 +41,7 @@ class BookReviewsView(APIView):
         tags=["Reviews"],
         summary="دریافت نظرات کتاب",
         description=(
-            "نمایش فهرست نظرات و امتیازهای ثبت‌شده برای کتاب. "
+            "نمایش فهرست نظرات و امتیازهای تأییدشده برای کتاب. "
             "مشاهده نظرات برای تمام کاربران و بازدیدکنندگان آزاد است."
         ),
         parameters=[BOOK_SLUG_PARAMETER],
@@ -52,7 +52,7 @@ class BookReviewsView(APIView):
 
         return Response(
             ReviewSerializer(
-                book.reviews.select_related("user"),
+                book.reviews.filter(is_approved=True).select_related("user"),
                 many=True,
             ).data
         )
@@ -63,7 +63,7 @@ class BookReviewsView(APIView):
         description=(
             "ثبت امتیاز و نظر توسط کاربر احراز هویت‌شده. "
             "هر کاربر برای هر کتاب یک نظر دارد. "
-            "در صورت وجود نظر قبلی، همان نظر به‌روزرسانی می‌شود."
+            "در صورت وجود نظر قبلی، همان نظر به‌روزرسانی می‌شود. نظر تا تأیید مدیر عمومی نیست."
         ),
         parameters=[BOOK_SLUG_PARAMETER, CSRF_HEADER],
         request=ReviewCreateSerializer,
@@ -84,6 +84,7 @@ class BookReviewsView(APIView):
             defaults={
                 "rating": s.validated_data["rating"],
                 "comment": s.validated_data.get("comment", ""),
+                "is_approved": False,
             },
         )
 
