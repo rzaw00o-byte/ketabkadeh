@@ -4,8 +4,10 @@ from django.db.models import F, Min, Q
 from rest_framework.exceptions import ValidationError
 
 from .models import Category, Edition
+from .search import search_books, search_tokens
 
 ORDERINGS = {
+    "relevance": F("search_rank").desc(),
     "price": F("price_from").asc(nulls_last=True),
     "-price": F("price_from").desc(nulls_last=True),
     "-published_year": F("published_year").desc(nulls_last=True),
@@ -62,10 +64,14 @@ def filter_books(queryset, params):
     if edition_cond:
         queryset = queryset.filter(edition_cond)
 
-    if q := params.get("q", "").strip():
-        queryset = queryset.filter(
-            Q(title__icontains=q) | Q(book_authors__author__name__icontains=q)
-        )
+    q = params.get("q", "").strip()
+    if len(q) > 150:
+        raise ValidationError({"q": ["عبارت جستجو حداکثر ۱۵۰ نویسه است."]})
+    tokens = search_tokens(q)
+    if q and not tokens:
+        queryset = queryset.none()
+    elif tokens:
+        queryset = search_books(queryset, tokens)
     if slug := params.get("category"):
         category = Category.objects.filter(slug=slug).first()
         queryset = (
@@ -78,9 +84,12 @@ def filter_books(queryset, params):
     if slug := params.get("publisher"):
         queryset = queryset.filter(publisher__slug=slug)
 
-    ordering = params.get("ordering") or DEFAULT_ORDERING
+    ordering = params.get("ordering") or ("relevance" if tokens else DEFAULT_ORDERING)
     if ordering not in ORDERINGS:
         raise ValidationError({"ordering": [f"مقدار مجاز: {', '.join(ORDERINGS)}"]})
+
+    if ordering == "relevance" and not tokens:
+        ordering = DEFAULT_ORDERING
 
     # Min روی نسخه‌های هم‌خوان با فیلتر است و GROUP BY از تکرار ردیف‌ها جلوگیری می‌کند.
     return queryset.annotate(price_from=Min("editions__price")).order_by(ORDERINGS[ordering], "-id")

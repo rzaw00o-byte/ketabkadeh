@@ -8,7 +8,7 @@ import type { BookListItem, Paginated } from "@/lib/api/types";
 const PAGE_SIZE = 12;
 const fa = new Intl.NumberFormat("fa-IR");
 type Format = "all" | "print" | "ebook";
-type Sort = "-created_at" | "price" | "-price" | "-published_year";
+type Sort = "relevance" | "-created_at" | "price" | "-price" | "-published_year";
 type Filters = {
   q: string;
   format: Format;
@@ -34,7 +34,7 @@ function isCatalogData(value: unknown): value is Data {
 }
 
 const DEFAULTS: Filters = {
-  q: "", format: "all", ordering: "-created_at",
+  q: "", format: "all", ordering: "relevance",
   inStock: false, minPrice: "", maxPrice: "",
 };
 
@@ -48,7 +48,7 @@ function makeParams(filters: Filters, page: number) {
   const params = new URLSearchParams();
   if (filters.q.trim()) params.set("q", filters.q.trim());
   if (filters.format !== "all") params.set("format", filters.format);
-  params.set("ordering", filters.ordering);
+  if (filters.ordering !== "relevance") params.set("ordering", filters.ordering);
   if (filters.inStock) params.set("in_stock", "true");
   if (filters.minPrice !== "") params.set("min_price", filters.minPrice);
   if (filters.maxPrice !== "") params.set("max_price", filters.maxPrice);
@@ -144,7 +144,7 @@ export default function CatalogExplorer({ initialData }: Props) {
         <div className="flex flex-wrap items-center gap-3">
           <label className="min-w-50 flex-1 text-sm font-bold text-ink-soft">
             جستجو
-            <input type="search" value={filters.q} maxLength={150} onChange={(e) => update("q", e.target.value)} placeholder="نام کتاب یا نویسنده…" className={fieldClass} />
+            <input type="search" value={filters.q} maxLength={150} onChange={(e) => update("q", e.target.value)} placeholder="عنوان، نویسنده، ناشر یا توضیحات…" className={fieldClass} />
           </label>
           <div className="space-y-1">
             <span className="text-sm font-bold text-ink-soft">نوع کتاب</span>
@@ -159,6 +159,7 @@ export default function CatalogExplorer({ initialData }: Props) {
           <label className="text-sm font-bold text-ink-soft">
             مرتب‌سازی
             <select value={filters.ordering} onChange={(e) => update("ordering", e.target.value as Sort)} className={fieldClass}>
+              <option value="relevance">مرتبط‌ترین</option>
               <option value="-created_at">جدیدترین</option>
               <option value="price">ارزان‌ترین</option>
               <option value="-price">گران‌ترین</option>

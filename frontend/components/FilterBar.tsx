@@ -10,7 +10,7 @@ export default function FilterBar({ action, values, showQuery }: Props) {
       {showQuery && (
         <label className="min-w-50 flex-1">
           <span className="text-sm font-bold text-ink-soft">جستجو</span>
-          <input name="q" defaultValue={values.q} placeholder="عنوان یا نویسنده…" className="mt-1 w-full rounded-lg border border-saffron/25 bg-paper px-3 py-2 focus:border-saffron focus:outline-none" />
+          <input name="q" defaultValue={values.q} maxLength={150} placeholder="عنوان، نویسنده، ناشر یا توضیحات…" className="mt-1 w-full rounded-lg border border-saffron/25 bg-paper px-3 py-2 focus:border-saffron focus:outline-none" />
         </label>
       )}
       <label>
@@ -23,7 +23,8 @@ export default function FilterBar({ action, values, showQuery }: Props) {
       </label>
       <label>
         <span className="text-sm font-bold text-ink-soft">مرتب‌سازی</span>
-        <select name="ordering" defaultValue={values.ordering ?? "-created_at"} className="mt-1 block rounded-lg border border-saffron/25 bg-paper px-3 py-2 focus:border-saffron focus:outline-none">
+        <select name="ordering" defaultValue={values.ordering ?? (showQuery ? "relevance" : "-created_at")} className="mt-1 block rounded-lg border border-saffron/25 bg-paper px-3 py-2 focus:border-saffron focus:outline-none">
+          {(showQuery || values.ordering === "relevance") && <option value="relevance">مرتبط‌ترین</option>}
           <option value="-created_at">جدیدترین</option>
           <option value="price">ارزان‌ترین</option>
           <option value="-price">گران‌ترین</option>

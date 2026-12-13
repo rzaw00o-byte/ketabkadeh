@@ -22,7 +22,10 @@ def active_books():
 
 
 BOOK_LIST_PARAMS = [
-    OpenApiParameter("q", OpenApiTypes.STR, description="جستجو در عنوان کتاب و نام نویسنده"),
+    OpenApiParameter(
+        "q", OpenApiTypes.STR,
+        description="جستجوی تمام‌متن عنوان، نویسنده، ناشر و توضیحات؛ حداکثر ۱۵۰ نویسه",
+    ),
     OpenApiParameter("category", OpenApiTypes.STR, description="اسلاگ دسته (با زیرمجموعه‌ها)"),
     OpenApiParameter("author", OpenApiTypes.STR, description="اسلاگ نویسنده"),
     OpenApiParameter("publisher", OpenApiTypes.STR, description="اسلاگ ناشر"),
@@ -31,7 +34,8 @@ BOOK_LIST_PARAMS = [
     OpenApiParameter("max_price", OpenApiTypes.INT),
     OpenApiParameter("in_stock", OpenApiTypes.BOOL, description="فقط کتاب‌های موجود"),
     OpenApiParameter(
-        "ordering", OpenApiTypes.STR, enum=["price", "-price", "-published_year", "-created_at"]
+        "ordering", OpenApiTypes.STR,
+        enum=["relevance", "price", "-price", "-published_year", "-created_at"]
     ),
     OpenApiParameter("page", OpenApiTypes.INT),
     OpenApiParameter("page_size", OpenApiTypes.INT, description="حداکثر ۴۸"),

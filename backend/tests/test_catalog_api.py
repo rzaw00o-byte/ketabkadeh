@@ -278,3 +278,48 @@ def test_schema_documents_the_catalog_endpoints(client, seeded):
 def test_editions_fixture_covers_both_formats(seeded):
     assert Edition.objects.filter(format="ebook").count() == 6
     assert json.dumps({"ok": True})  # جلوگیری از هشدار import بی‌استفاده
+
+
+# ---------- جست‌وجوی تمام‌متن فارسی ----------
+@pytest.mark.parametrize("query", ["كلیدر", "كليدر", "کِلیدر", "کلید"])
+def test_persian_search_normalization_and_prefix(client, seeded, query):
+    assert titles(get(client, "books/", q=query)) == ["کلیدر"]
+
+
+@pytest.mark.parametrize("query", ["دولت‌آبادی", "دولت آبادی", "دولت-آبادی"])
+def test_search_normalizes_word_separators(client, seeded, query):
+    assert titles(get(client, "books/", q=query)) == ["کلیدر"]
+
+
+def test_search_description_and_publisher(client, seeded):
+    assert titles(get(client, "books/", q="شیراز")) == ["سووشون"]
+    assert get(client, "books/", q="نشر آزمایشی یک").json()["count"] == 3
+
+
+def test_search_terms_across_fields_and_filters(client, seeded):
+    response = get(client, "books/", q="پیرمرد دریابندری", format="ebook", page_size=1)
+    assert response.status_code == 200
+    assert response.json()["count"] == 1
+    assert titles(response) == ["پیرمرد و دریا"]
+    assert get(client, "books/", q="پیرمرد ناموجود").json()["count"] == 0
+
+
+def test_search_ranks_title_above_description(client, seeded):
+    Book.objects.filter(title="سووشون").update(description="کلیدر")
+    response = get(client, "books/", q="کلیدر")
+    assert titles(response) == ["کلیدر", "سووشون"]
+    response = get(client, "books/", q="کلیدر", ordering="price")
+    assert titles(response) == ["سووشون", "کلیدر"]
+
+
+def test_search_author_changes_are_visible(client, seeded):
+    book = Book.objects.get(title="کلیدر")
+    author = book.authors.get()
+    author.name = "نویسنده نمونه تازه"
+    author.save()
+    assert titles(get(client, "books/", q="نویسنده نمونه تازه")) == ["کلیدر"]
+
+
+def test_search_invalid_or_punctuation_only_query(client, seeded):
+    assert get(client, "books/", q="'& | !() :*").json()["count"] == 0
+    assert get(client, "books/", q="الف" * 51).status_code == 400

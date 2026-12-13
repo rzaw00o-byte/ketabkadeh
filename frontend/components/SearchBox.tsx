@@ -109,9 +109,9 @@ export default function SearchBox() {
         value={q}
         autoComplete="off"
         maxLength={150}
-        placeholder="جستجوی کتاب، نویسنده…"
+        placeholder="جستجوی کتاب، نویسنده، ناشر…"
         role="combobox"
-        aria-label="جستجوی کتاب و نویسنده"
+        aria-label="جستجوی کتاب، نویسنده و ناشر"
         aria-autocomplete="list"
         aria-expanded={show && hits.length > 0}
         aria-controls={show && hits.length > 0 ? listId : undefined}
