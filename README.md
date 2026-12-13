@@ -401,7 +401,7 @@ docker compose --env-file production.env -p ketabkadeh-production -f docker-comp
 
 | گروه | عملیات مستندشده |
 |---|---:|
-| Accounts | 7 |
+| Accounts | 8 |
 | Authors | 1 |
 | Books | 2 |
 | Cart | 5 |
@@ -412,7 +412,9 @@ docker compose --env-file production.env -p ketabkadeh-production -f docker-comp
 | Publishers | 1 |
 | Reviews | 2 |
 | SEO | 2 |
-| مجموع | 30 |
+| مجموع | 31 |
+
+مسیر `GET /api/v1/auth/session/` وضعیت نشست را به‌صورت `{user, can_refresh}` با `Cache-Control: no-store, private` برمی‌گرداند. مهمان بدون کوکی تازه‌سازی پاسخ ۲۰۰ با `user: null` و `can_refresh: false` می‌گیرد. مسیر محافظت‌شده `auth/me/` همچنان نیازمند احراز هویت است.
 
 نمونه مسیرهای عمومی تأییدشده: `/api/v1/books/`، `/api/v1/books/{slug}/`، `/api/v1/publishers/{slug}/`، `/api/v1/reviews/{slug}/`، `/api/v1/seo/sitemap/`. برای همه عملیات، مسیر، متد، پارامترها و بدنه درخواست از Schema جاری خوانده شود؛ نمونه‌های قدیمی جایگزین آن نیستند.
 
@@ -420,7 +422,7 @@ docker compose --env-file production.env -p ketabkadeh-production -f docker-comp
 docker compose exec backend python manage.py spectacular --validate --fail-on-warn --file /tmp/ketabkadeh-schema.yml
 ```
 
-آخرین اعتبارسنجی بدون خطا و هشدار بود. Swagger UI نیز نمایش داده شد. احراز هویت مبتنی بر کوکی HttpOnly و CSRF است؛ نمایش Authorize به معنای آزمون مستقل تمام عملیات محافظت‌شده نیست. ساختار پاسخ خطا ممکن است بر اساس View یا Exception تفاوت داشته باشد.
+اعتبارسنجی پیش از افزودن مسیر session بدون خطا و هشدار بود؛ Schema جاری باید دوباره اعتبارسنجی شود. Swagger UI نیز نمایش داده شد. احراز هویت مبتنی بر کوکی HttpOnly و CSRF است؛ نمایش Authorize به معنای آزمون مستقل تمام عملیات محافظت‌شده نیست. ساختار پاسخ خطا ممکن است بر اساس View یا Exception تفاوت داشته باشد.
 
 ## ۹. معماری فرانت‌اند و راهبرد رندر
 
@@ -490,46 +492,37 @@ ISR به معنای بازتولید وابسته به درخواست است، �
 
 ## ۱۱. کارایی و Lighthouse
 
-آزمون دستی موبایل صفحه کتاب «بوف کور» پس از آخرین اصلاحات فرانت‌اند، روی Build بهینه‌شده پورت ۳۰۰۱ متصل به بک‌اند Development در شب ۹ تا ۱۰ دسامبر ۲۰۲۶ تکرار شد.
+آخرین اجرای معتبر خودکار: ۱۳ دسامبر ۲۰۲۶، Lighthouse 13.8.0، Build بهینه‌شده Next.js روی `http://web-prod:3001` و بک‌اند Development. هر شش گزارش بدون هشدار هستند.
 
-| معیار | آزمون ۸ دسامبر | آزمون نهایی دستی |
-|---|---:|---:|
-| Performance | 97 | 97 |
-| Accessibility | 100 | 100 |
-| Best Practices | 96 | 96 |
-| SEO | 100 | 100 |
-| FCP | 0.8 s | 0.8 s |
-| LCP | 2.7 s | 2.7 s |
-| TBT | 30 ms | 40 ms |
-| CLS | 0 | 0.001 |
-| Speed Index | 0.8 s | 0.8 s |
+| صفحه | حالت | Performance | SEO | Accessibility | Best Practices | هشدار |
+|---|---|---:|---:|---:|---:|---|
+| اصلی | موبایل / دسکتاپ | 100 | 100 | 100 | 78 | ندارد |
+| کتاب | موبایل / دسکتاپ | 100 | 100 | 100 | 78 | ندارد |
+| جست‌وجو | موبایل / دسکتاپ | 100 | 69 | 100 | 78 | ندارد |
 
-امتیازهای ثبت‌شده Performance و SEO از حداقل عددی ۹۰ دانشگاه بالاترند. LCP هنوز بالاتر از هدف ۲٫۵ ثانیه است. گزارش نهایی دستی هشدار محدودیت زمانی Lighthouse دارد؛ احتمال ناقص بودن نتایج وجود دارد. مشاهده درخواست‌های Network در شرایط عادی کندی جدی نشان نداد، اما علت قطعی هشدار تعیین نشد. این اعداد معیار آزمایشگاهی یک صفحه‌اند، نه داده کاربران واقعی یا تضمین کارایی کل فروشگاه.
+در گزارش موبایل کتاب «نسخهی-فقط-الکترونیکی-نمونه»، FCP و LCP برابر ۰٫۷۷ ثانیه، TBT برابر ۵۲ میلی‌ثانیه و CLS برابر صفر است. حداقل دانشگاه (Performance و SEO صفحه کتاب ≥ ۹۰) تأمین شده است. دو آزمون امتیازدار ناموفق Best Practices مربوط به HTTPS و هدایت HTTP به HTTPS هستند؛ SEO جست‌وجو عمداً به دلیل `noindex, follow` برابر ۶۹ است. این آزمون آزمایشگاهی محلی است، نه اندازه‌گیری کاربران واقعی یا استقرار HTTPS عمومی.
 
-### اجرای دستی و خودکار
+[گزارش معتبر و فایل‌های خام](docs/lighthouse/runs/2026-12-13T16-58-43-441Z/summary.md)
+
+### اجرای خودکار
+
+ابتدا محیط Development را راه‌اندازی کنید. محیط E2E و web-prod از پورت ۳۰۰۱ استفاده می‌کنند و نباید هم‌زمان روی آن فعال باشند.
 
 ```bash
+docker compose -p ketabkadeh-e2e -f docker-compose.e2e.yml down
 docker compose --profile audit up -d --build --no-deps web-prod
 docker compose --profile audit logs --tail=80 web-prod
-```
-
-پس از آماده‌شدن Next.js، صفحه `http://localhost:3001/book/بوف-کور` را در Chrome باز کنید و در DevTools > Lighthouse حالت Navigation و Mobile و چهار دسته ارزیابی را انتخاب کنید. گزارش HTML را ذخیره کنید و پیش از انتشار آن از نظر اطلاعات شخصی و محرمانه بررسی کنید.
-
-برای اجرای خودکار:
-
-```bash
+docker compose --profile audit build lighthouse
 docker compose --profile audit run --rm --no-deps lighthouse
 ```
 
-اجرای اخیر خودکار پس از نصب Chromium و Lighthouse با خطای Interstitial هنگام بارگذاری `http://localhost/` متوقف شد. اسکریپت [`run-audit.mjs`](docs/lighthouse/run-audit.mjs) اکنون به‌طور پیش‌فرض از `http://web-prod:3001` در شبکه Docker استفاده می‌کند، امکان تعیین `AUDIT_BASE_URL` و `AUDIT_BOOK_SLUG` را دارد، پاسخ API را کنترل می‌کند و هشدارها و گزارش‌ها را در `docs/lighthouse/runs/` با زیرپوشه تاریخ‌دار ذخیره می‌کند. Syntax اسکریپت با `node --check` تأیید شد؛ اجرای کامل نسخه اصلاح‌شده هنوز آزمایش نشده و رفع Interstitial قطعی نیست. نصب Chromium و Lighthouse به اینترنت نیاز دارد و نسخه Lighthouse در این روش ثابت نشده است.
-
-[پوشه گزارش‌ها](docs/lighthouse/). گزارش دستی نهایی طبق تأیید کاربر با نام `book-mobile-final.report.html` ذخیره شده است؛ محتوای فایل برای انتشار هنوز مستقیماً بررسی نشده است. گزارش قبلی `localhost_3001-20261208T234913.html` نیز نیازمند بازبینی پیش از انتشار است. گزارش‌های جدید را بدون بررسی محتوای HTML و JSON وارد Git نکنید.
+Image اختصاصی، Chromium و Lighthouse 13.8.0 را در خود دارد. ساخت اولیه به اینترنت نیاز دارد؛ اجرای بعدی از Image ساخته‌شده استفاده می‌کند. گزارش‌ها در `docs/lighthouse/runs/` با زیرپوشه تاریخ‌دار ذخیره می‌شوند. `AUDIT_BASE_URL` و `AUDIT_BOOK_SLUG` قابل تنظیم‌اند. پیش از انتشار گزارش‌ها محتوای آن‌ها را از نظر داده محرمانه بررسی کنید.
 
 ```bash
 docker compose --profile audit stop web-prod
 ```
 
-سرویس web-prod معادل استقرار کامل HTTPS Production نیست. برای جزئیات بیشتر [راهنمای محیط‌ها](docs/ENVIRONMENTS.md) را ببینید.
+این سرویس معادل محیط کامل Production با HTTPS نیست.
 
 ## ۱۲. خرید، پرداخت و امنیت دانلود
 
@@ -647,7 +640,9 @@ docker compose exec frontend npx eslint . --max-warnings=0
 docker compose exec frontend npm audit
 ```
 
-اجرای نهایی Development پس از تغییرات سه محیط و فرانت‌اند: `135 passed in 32.29s`؛ Ruff Lint بدون خطا، ۸۷ فایل مطابق قالب Ruff، Django Check بدون خطا، Migration Check بدون تغییر ثبت‌نشده و TypeScript و ESLint موفق بودند. Staging نیز `135 passed in 15.47s` و Clean Test `135 passed in 32.73s` ثبت کردند. آزمون کامل Pytest در Production اجرا نشد؛ در آن محیط آزمون‌های اختصاصی امنیت و عملکرد اجرا شدند. چهار آزمون اختصاصی حریم خصوصی نظرات نیز موفق بودند. آزمون‌ها حوزه‌های حساب کاربری، کاتالوگ، سبد، سفارش، پرداخت، دانلود، مجوزها و SEO را پوشش می‌دهند. نتیجه npm audit در آخرین بررسی بدون آسیب‌پذیری گزارش‌شده بود؛ این نتیجه با گذر زمان تغییر می‌کند. ممیزی مستقل وابستگی‌های Python انجام نشده است.
+اجرای Development پیش از مراحل تکمیلی: `135 passed in 32.29s`؛ Ruff Lint بدون خطا، ۸۷ فایل مطابق قالب Ruff، Django Check بدون خطا، Migration Check بدون تغییر ثبت‌نشده و TypeScript و ESLint موفق بودند. Staging نیز `135 passed in 15.47s` و Clean Test `135 passed in 32.73s` ثبت کردند. آزمون کامل Pytest در Production اجرا نشد؛ در آن محیط آزمون‌های اختصاصی امنیت و عملکرد اجرا شدند. چهار آزمون اختصاصی حریم خصوصی نظرات نیز موفق بودند. آزمون‌ها حوزه‌های حساب کاربری، کاتالوگ، سبد، سفارش، پرداخت، دانلود، مجوزها و SEO را پوشش می‌دهند. نتیجه npm audit در آخرین بررسی بدون آسیب‌پذیری گزارش‌شده بود؛ این نتیجه با گذر زمان تغییر می‌کند. ممیزی مستقل وابستگی‌های Python انجام نشده است.
+
+آخرین اجرای Development در ۱۳ دسامبر ۲۰۲۶: `157 passed in 33.96s`؛ ۹۰ فایل مطابق Ruff Format، Ruff Check، TypeScript و ESLint موفق بودند. سه سناریوی خرید Playwright نیز پس از اصلاح نشست در ۱۷ ثانیه موفق شدند. نتایج Staging و Clean Test بالا تاریخی هستند و اجرای جدید آنها هنوز ثبت نشده است.
 
 برای بررسی تغییرات Stage شده در Windows CMD:
 
@@ -712,7 +707,7 @@ docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean
 
 در CI برای رفع خطای دریافت Image MinIO، نسخه `RELEASE.2025-10-15T17-29-55Z` از کد منبع upstream با Go ساخته می‌شود. ایجاد Bucket توسط `backend/scripts/create_bucket.py` انجام می‌شود. Compose محلی نیز اکنون با Dockerfile چندمرحله‌ای از همان نسخه منبع MinIO استفاده می‌کند. CI باینری را مستقیماً با Go می‌سازد و لزوماً ساخت Dockerfile محلی را آزمایش نمی‌کند.
 
-آخرین اجرای موفق گزارش‌شده پیش از تغییرات جاری: Workflow شماره ۲۹، Succeeded (حدود ۲ دقیقه و ۵۲ ثانیه). [نتایج CI](https://github.com/rzaw00o-byte/ketabkadeh/actions). تغییرات جدید Staging/Production، تصاویر، اسکریپت Lighthouse و مستندات هنوز نیازمند Commit/Push و اجرای CI جدید هستند. موفقیت محلی جایگزین نتیجه CI برای Commit نهایی نیست.
+آخرین اجرای موفق گزارش‌شده: CI شماره ۴۰، Commit `d36efd1`، پس از اصلاح نشست و Lighthouse. [نتایج CI](https://github.com/rzaw00o-byte/ketabkadeh/actions). آزمون‌های واحد فرانت‌اند و Playwright و Artifact گزارش مرورگر نیز در Workflow قرار دارند. پس از هر تغییر جدید باید CI همان Commit بررسی شود.
 
 ## ۱۷. تصمیم‌های معماری و فنی
 
@@ -747,15 +742,16 @@ docker compose -p ketabkadeh-clean -f docker-compose.yml -f docker-compose.clean
 | [rendering-strategy.md](docs/rendering-strategy.md) | راهبرد هر صفحه و کش |
 | [seo-stage-06.md](docs/seo-stage-06.md) | پیاده‌سازی و آزمون‌های SEO |
 | [api-samples.json](docs/api-samples.json) | نمونه‌های تاریخی پاسخ API |
-| [STATE.md](docs/STATE.md) | یادداشت‌های وضعیت پروژه |
+| [STATE.md](docs/STATE.md) | وضعیت به‌روز پروژه |
+| [FINAL-CHECKLIST.md](docs/FINAL-CHECKLIST.md) | ماتریس الزامات دانشگاه و شواهد تحویل |
 | [lighthouse](docs/lighthouse/) | گزارش‌های ارزیابی کارایی |
 
 ### وضعیت فعلی و موارد باقی‌مانده
 
 در کاتالوگ Development پنج کتاب آزمایشی نامناسب (شناسه‌های ۹ تا ۱۳) پس از بررسی نبود OrderItem وابسته، غیرفعال و غیرقابل نمایه‌سازی شدند. ۸ کتاب فعال از مجموع ۱۳ کتاب باقی ماندند. هیچ کتاب یا سفارشی حذف دائمی نشد. این تغییر در پایگاه داده محلی است و از طریق Git به نصب تازه منتقل نمی‌شود.
 
-- بررسی نهایی فایل‌های Stage شده، اسکن اطلاعات محرمانه، Commit/Push و تأیید CI مربوط به Commit نهایی.
-- بررسی محتوای گزارش‌های HTML/JSON پیش از انتشار؛ اجرای کامل اسکریپت اصلاح‌شده Lighthouse و بررسی علت هشدار زمانی در صورت امکان. گزارش دستی موجود از حداقل عددی دانشگاه عبور کرده، اما بدون هشدار نیست.
+- بررسی نهایی فایل‌های Stage شده، اسکن اطلاعات محرمانه و تأیید CI هر تغییر جدید.
+- اجرای جدید Lighthouse بدون هشدار ثبت شده است؛ برای آزمون HTTPS عمومی و Google Search Console تا زمان نزدیک دفاع صبر می‌کنیم.
 - ساخت کامل همه Imageها روی ماشین تازه هنوز آزمایش نشده است؛ ساخت بدون کش MinIO روی سیستم فعلی و راه‌اندازی با Volumeهای خالی موفق بوده‌اند.
 - آزمون کامل خرید Staging و مشاهده مستقیم ویژگی‌های کوکی JWT در Production انجام نشده‌اند. Production محلی با گواهی Self-signed و دو هشدار اختیاری HSTS آزموده شد؛ پرداخت واقعی و استقرار عمومی خارج از پیاده‌سازی فعلی هستند.
 - بازبینی Markdown و Mermaid در GitHub، تطبیق نمونه‌های تاریخی API با Schema جاری و بررسی مناسب بودن و مجوز استفاده از جلدها و داده‌های نمایشی برای ارائه.

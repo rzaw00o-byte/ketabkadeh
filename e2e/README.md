@@ -33,3 +33,7 @@ docker compose -p ketabkadeh-e2e -f docker-compose.e2e.yml down -v
 ```
 
 در GitHub Actions همان داده‌های ساختگی در سرویس‌های موقت CI ساخته شده و مرورگر روی build تولیدی اجرا می‌شود. گزارش HTML و Trace خطا به‌صورت Artifact موقت قابل دریافت است. در این suite Service Worker عمداً غیرفعال است تا تست خرید از کش تأثیر نگیرد؛ تست آفلاین جداگانه است. شماره‌های موبایل و فایل EPUB آزمایشی‌اند و هیچ پرداخت واقعی انجام نمی‌شود.
+
+## آزمون‌های تکمیلی SEO
+
+`npm test` علاوه بر سه سناریوی خرید، آزمون‌های `tests/seo.spec.mjs` را نیز اجرا می‌کند. پس از تغییر fixture، محیط مستقل را با `docker compose -p ketabkadeh-e2e -f docker-compose.e2e.yml up -d --build --wait` (از ریشه مخزن) به‌روز کنید. آزمون SEO تنها به داده ساختگی محیط E2E وابسته است و بررسی محلی ساختار JSON-LD جایگزین اعتبارسنجی رسمی Schema.org نیست.

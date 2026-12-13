@@ -242,63 +242,37 @@ docker compose --env-file production.env -p ketabkadeh-production -f docker-comp
 
 ## ۷. آزمون Lighthouse
 
-ابتدا محیط Development را راه‌اندازی کنید.
+آخرین اجرای معتبر خودکار: ۱۳ دسامبر ۲۰۲۶، Lighthouse 13.8.0، Build بهینه‌شده Next.js روی `http://web-prod:3001` و بک‌اند Development. هر شش گزارش بدون هشدار هستند.
 
-سپس Build بهینه‌شده فرانت‌اند:
+| صفحه | حالت | Performance | SEO | Accessibility | Best Practices | هشدار |
+|---|---|---:|---:|---:|---:|---|
+| اصلی | موبایل / دسکتاپ | 100 | 100 | 100 | 78 | ندارد |
+| کتاب | موبایل / دسکتاپ | 100 | 100 | 100 | 78 | ندارد |
+| جست‌وجو | موبایل / دسکتاپ | 100 | 69 | 100 | 78 | ندارد |
 
-```cmd
+در گزارش موبایل کتاب «نسخهی-فقط-الکترونیکی-نمونه»، FCP و LCP برابر ۰٫۷۷ ثانیه، TBT برابر ۵۲ میلی‌ثانیه و CLS برابر صفر است. حداقل دانشگاه (Performance و SEO صفحه کتاب ≥ ۹۰) تأمین شده است. دو آزمون امتیازدار ناموفق Best Practices مربوط به HTTPS و هدایت HTTP به HTTPS هستند؛ SEO جست‌وجو عمداً به دلیل `noindex, follow` برابر ۶۹ است. این آزمون آزمایشگاهی محلی است، نه اندازه‌گیری کاربران واقعی یا استقرار HTTPS عمومی.
+
+[گزارش معتبر و فایل‌های خام](lighthouse/runs/2026-12-13T16-58-43-441Z/summary.md)
+
+### اجرای خودکار
+
+ابتدا محیط Development را راه‌اندازی کنید. محیط E2E و web-prod از پورت ۳۰۰۱ استفاده می‌کنند و نباید هم‌زمان روی آن فعال باشند.
+
+```bash
+docker compose -p ketabkadeh-e2e -f docker-compose.e2e.yml down
 docker compose --profile audit up -d --build --no-deps web-prod
-```
-
-پس از آماده شدن Next.js:
-
-```cmd
+docker compose --profile audit logs --tail=80 web-prod
+docker compose --profile audit build lighthouse
 docker compose --profile audit run --rm --no-deps lighthouse
 ```
 
-اسکریپت جدید از نشانی داخلی زیر استفاده می‌کند:
+Image اختصاصی، Chromium و Lighthouse 13.8.0 را در خود دارد. ساخت اولیه به اینترنت نیاز دارد؛ اجرای بعدی از Image ساخته‌شده استفاده می‌کند. گزارش‌ها در `docs/lighthouse/runs/` با زیرپوشه تاریخ‌دار ذخیره می‌شوند. `AUDIT_BASE_URL` و `AUDIT_BOOK_SLUG` قابل تنظیم‌اند. پیش از انتشار گزارش‌ها محتوای آن‌ها را از نظر داده محرمانه بررسی کنید.
 
-    http://web-prod:3001
-
-گزارش‌ها در زیرپوشه‌های تاریخ‌دار مسیر زیر ذخیره می‌شوند:
-
-    docs/lighthouse/runs/
-
-اسکریپت اصلاح‌شده از نظر Syntax بررسی شده است؛
-اجرای کامل نسخه اصلاح‌شده هنوز تأیید نشده است.
-
-آزمون دستی با Chrome DevTools نیز قابل انجام است:
-
-    http://localhost:3001/book/بوف-کور
-
-نتایج آزمون موبایل صفحه بوف کور در ۱۰ دسامبر ۲۰۲۶:
-
-| معیار | نتیجه |
-|---|---|
-| Performance | 97 |
-| Accessibility | 100 |
-| Best Practices | 96 |
-| SEO | 100 |
-| FCP | 0.8 s |
-| LCP | 2.7 s |
-| TBT | 40 ms |
-| CLS | 0.001 |
-| Speed Index | 0.8 s |
-
-معیار عددی دانشگاه برای Performance و SEO حداقل 90 است.
-
-در گزارش نهایی دستی، Lighthouse هشدار محدودیت زمانی
-نمایش داده است؛ بنابراین احتمال ناقص بودن نتایج وجود دارد.
-
-در اجرای قبلی اسکریپت Docker نیز خطای Interstitial
-مشاهده شد. مسیر اسکریپت اصلاح شده است، اما رفع قطعی
-خطا به اجرای مجدد نیاز دارد.
-
-توقف سرویس آزمون:
-
-```cmd
+```bash
 docker compose --profile audit stop web-prod
 ```
+
+این سرویس معادل محیط کامل Production با HTTPS نیست.
 
 ## ۸. ملاحظات امنیتی و محدودیت‌ها
 

@@ -1,34 +1,34 @@
-# STATE.md — وضعیت پروژه
+# وضعیت پروژه کتاب‌کده
 
-آخرین به‌روزرسانی: 2026-11-21
+آخرین به‌روزرسانی: ۲۰۲۶-۱۲-۱۳
 
-## انجام شده
-- [x] نصب ابزارها: Git، Python 3.12.10، Node 24، Docker Desktop
-- [x] مخزن خصوصی GitHub ساخته و clone شد؛ اسکلت پوشه‌ها و CONTRACT.md commit شد
-- [x] اسکلت Django (تنظیمات چهارمحیطه، PostgreSQL، Redis، Argon2، کاربر سفارشی با موبایل)
-- [x] Docker Compose: db، redis، minio، backend، nginx (bucket با اسکریپت `create_bucket.py` ساخته می‌شود)
-- [x] ۱۳ تست اولیه (کاربر، موبایل، Argon2، ادمین، health، اسکریپت bucket)
-- [x] مدل‌های کاتالوگ (Author، Publisher، Category، Book، BookAuthor، Edition) و `SlugRedirect` در اپ seo، با ادمین و فیلدهای سئو، دستور `seed_catalog` و ۴۰ تست
+## پیاده‌سازی انجام‌شده
+- [x] معماری Headless: Django 5.2 LTS / DRF، PostgreSQL 16، Redis 7، Next.js App Router، TypeScript و Tailwind
+- [x] کاربر سفارشی با موبایل ایرانی، Argon2، JWT در کوکی HttpOnly و CSRF؛ بررسی نشست مهمان بدون Refresh اضافی
+- [x] کاتالوگ، دسته درختی، کتاب و نسخه‌ها، ناشر، نویسنده، جست‌وجو، فیلتر و صفحه‌بندی
+- [x] سبد، سفارش و آدرس ارسال، قیمت لحظه خرید، پرداخت Sandbox، بازگشت موجودی و وضعیت مستقل ارسال
+- [x] فایل خصوصی MinIO و Presigned URL، ثبت نظر و تأیید مدیر
+- [x] SEO شامل Metadata، Canonical، Open Graph، JSON-LD، Sitemap، robots، noindex و ریدایرکت ۳۰۱ کتاب/نویسنده/دسته
+- [x] جست‌وجوی Full-text فارسی و Autocomplete، حالت تاریک و PWA، Playwright
+- [x] Compose برای Development، Staging، Production، Clean Test و E2E؛ CI و OpenAPI
 
-## تصمیم‌ها
-- واحد پول: تومان (عدد صحیح)
-- Django 5.2 LTS، PostgreSQL 16، Redis 7
-- `?format=` فیلتر کتاب است؛ پسوند فرمت DRF خاموش شد
-- ایمیج‌های رسمی MinIO از Docker Hub حذف شده؛ از فورک `pgsty/silo` استفاده می‌شود (باید به استاد گفته شود)
-- اسکلت‌ها با ابزارهای رسمی؛ قالب فروشگاهی استفاده نمی‌شود
-- تقسیم کار: Claude۱ بک‌اند + Docker/CI، Claude۲ فرانتاند و سئو، ChatGPT تست/مستندات/بازبینی
+## شواهد آخرین اجراهای گزارش‌شده
+- Development: ۱۵۷ تست بک‌اند در ۳۳٫۹۶ ثانیه؛ Ruff Check/Format، TypeScript و ESLint موفق.
+- Playwright: سه سناریوی خرید چاپی، دانلود EPUB واقعی و پرداخت ناموفق در ۱۷ ثانیه موفق.
+- Lighthouse: شش گزارش بدون هشدار؛ Performance و SEO صفحه کتاب ۱۰۰؛ [خلاصه](lighthouse/summary.md).
+- CI: موفقیت اجرای شماره ۴۰ برای `d36efd1` گزارش شد.
+- نصب PWA روی ویندوز، صفحه آفلاین و بازگشت به آنلاین دستی تأیید شده‌اند؛ نصب گوشی واقعی هنوز بررسی نشده است.
 
-## مرحله بعد
-- [x] `docker compose up --build` موفق بود؛ ۱۳ تست روی PostgreSQL واقعی پاس شد
-- [x] ابرکاربر ساخته شد و پنل `/admin/` (فارسی، RTL) کار می‌کند
-- [x] API کاتالوگ: `/categories/`، `/books/` (فیلتر و مرتب‌سازی)، `/books/{slug}/`، `/authors/{slug}/`، `/publishers/{slug}/`، `/seo/sitemap/`، `/seo/redirect/`، قالب خطای قرارداد و جلد عمومی؛ ۷۲ تست؛ نمونه‌ی واقعی در `docs/api-samples.json`
-- [ ] احراز هویت: ثبت‌نام، ورود، خروج، رفرش (JWT در کوکی httpOnly)
-- [ ] سبد خرید، سفارش، پرداخت آزمایشی
-- [ ] اپ نظرات (امتیاز واقعی)
-- [x] اسکلت Next.js و لایه‌ی `lib/api` (چت فرانتاند)
-- [ ] هفته ۲: API احراز هویت (JWT در کوکی httpOnly)، ERD
-- [x] CI نوشته شد (`.github/workflows/ci.yml`: ruff + django check + pytest با Postgres و Redis)؛ نتیجه اولین اجرا در تب Actions گیت‌هاب بررسی شود
+## باقی‌مانده
+- [ ] بازآزمایی قرارداد OpenAPI و کنترل HTML/JSON-LD و Sitemap در نسخه نهایی.
+- [ ] ثبت شواهد به‌روز Staging و Production محلی و بررسی کوکی‌ها، در صورت نیاز.
+- [ ] بررسی محرمانگی فایل‌ها و تاریخچه Git؛ کنترل مجوز داده‌ها و جلدهای نمونه.
+- [ ] گزارش فارسی ۲۵ تا ۳۵ صفحه‌ای، ویدئوی ۵ تا ۸ دقیقه‌ای و اسلاید دفاع.
+- [ ] Google Search Console و VPS: موکول به نزدیک دفاع (اختیاری / خارج از الزام استقرار عمومی).
 
-## یادداشت برای چت‌های دیگر
-- هنوز هیچ تغییری در API نسبت به CONTRACT.md نبوده.
-- نشانی health: `GET /api/v1/health/`؛ مستند: `/api/v1/docs/`
+## تصمیم‌های فنی
+- واحد پول تومان صحیح، تاریخ UTC در دیتابیس و نمایش شمسی.
+- MinIO از نسخه مشخص upstream با Go و Dockerfile چندمرحله‌ای ساخته می‌شود.
+- Sandbox در Production غیرفعال است؛ استقرار عمومی و پرداخت واقعی انجام نشده است.
+- استفاده از ابزارهای هوش مصنوعی در README مستند شده است.
+- مرجع جزئیات: [CONTRACT](CONTRACT.md)، [ERD](ERD.md)، [ENVIRONMENTS](ENVIRONMENTS.md)، [چک‌لیست تحویل](FINAL-CHECKLIST.md).

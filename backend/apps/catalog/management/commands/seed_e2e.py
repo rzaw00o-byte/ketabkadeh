@@ -10,6 +10,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.catalog.models import Author, Book, BookAuthor, Category, Edition, Publisher
+from apps.seo.models import record_redirect
 
 
 class Command(BaseCommand):
@@ -47,6 +48,7 @@ class Command(BaseCommand):
                 "description": "محتوای ساختگی مخصوص آزمون سرتاسری",
             },
         )
+        record_redirect("/book/e2e-old-book", "/book/e2e-book")
         BookAuthor.objects.get_or_create(book=book, author=author, role="author")
         Edition.objects.update_or_create(
             book=book, format=Edition.Format.PRINT, defaults={"price": 100000, "stock": 100}
