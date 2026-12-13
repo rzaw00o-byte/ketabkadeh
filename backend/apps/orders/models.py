@@ -8,6 +8,7 @@ from apps.catalog.models import Edition
 
 class Order(models.Model):
     STATUS = [("pending", "pending"), ("paid", "paid"), ("cancelled", "cancelled")]
+
     class ShippingStatus(models.TextChoices):
         NOT_STARTED = "not_started", "شروع نشده / بدون ارسال"
         PREPARING = "preparing", "در حال آماده‌سازی"

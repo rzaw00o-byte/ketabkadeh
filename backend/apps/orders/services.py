@@ -26,6 +26,6 @@ def advance_shipping(queryset, target):
     if previous is None:
         return 0
     print_orders = OrderItem.objects.filter(format="print").values("order_id")
-    return queryset.filter(
-        status="paid", shipping_status=previous, pk__in=print_orders
-    ).update(shipping_status=target)
+    return queryset.filter(status="paid", shipping_status=previous, pk__in=print_orders).update(
+        shipping_status=target
+    )

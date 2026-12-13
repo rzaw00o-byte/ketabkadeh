@@ -22,16 +22,27 @@ def search_tokens(value):
 
 def _normalized_text(expression):
     translated = Func(
-        expression, Value(SOURCE_CHARS), Value(TARGET_CHARS),
-        function="TRANSLATE", output_field=TextField(),
+        expression,
+        Value(SOURCE_CHARS),
+        Value(TARGET_CHARS),
+        function="TRANSLATE",
+        output_field=TextField(),
     )
     stripped = Func(
-        translated, Value(DIACRITICS), Value(""), Value("g"),
-        function="REGEXP_REPLACE", output_field=TextField(),
+        translated,
+        Value(DIACRITICS),
+        Value(""),
+        Value("g"),
+        function="REGEXP_REPLACE",
+        output_field=TextField(),
     )
     return Func(
-        stripped, Value("[^[:alnum:]]+"), Value(" "), Value("g"),
-        function="REGEXP_REPLACE", output_field=TextField(),
+        stripped,
+        Value("[^[:alnum:]]+"),
+        Value(" "),
+        Value("g"),
+        function="REGEXP_REPLACE",
+        output_field=TextField(),
     )
 
 
@@ -57,6 +68,8 @@ def search_books(queryset, tokens):
     if len(tokens[-1]) >= 2:
         terms[-1] += ":*"
     query = SearchQuery(" & ".join(terms), config="simple", search_type="raw")
-    return queryset.alias(search_document=document).filter(search_document=query).alias(
-        search_rank=SearchRank(F("search_document"), query)
+    return (
+        queryset.alias(search_document=document)
+        .filter(search_document=query)
+        .alias(search_rank=SearchRank(F("search_document"), query))
     )

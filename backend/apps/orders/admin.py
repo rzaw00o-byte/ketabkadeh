@@ -27,8 +27,15 @@ class OrderAdmin(admin.ModelAdmin):
     ordering = ("-created_at",)
     date_hierarchy = "created_at"
     fields = (
-        "code", "user", "status", "shipping_status", "subtotal", "shipping",
-        "total", "address", "created_at",
+        "code",
+        "user",
+        "status",
+        "shipping_status",
+        "subtotal",
+        "shipping",
+        "total",
+        "address",
+        "created_at",
     )
     readonly_fields = fields
     inlines = (OrderItemInline,)
@@ -43,16 +50,12 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.action(description="ثبت ارسال سفارش‌های آماده‌سازی‌شده", permissions=["change"])
     def mark_shipped(self, request, queryset):
         count = advance_shipping(queryset, Order.ShippingStatus.SHIPPED)
-        self.message_user(
-            request, f"{count} سفارش ارسال‌شده ثبت شد؛ سایر سفارش‌ها تغییر نکردند."
-        )
+        self.message_user(request, f"{count} سفارش ارسال‌شده ثبت شد؛ سایر سفارش‌ها تغییر نکردند.")
 
     @admin.action(description="ثبت تحویل سفارش‌های ارسال‌شده", permissions=["change"])
     def mark_delivered(self, request, queryset):
         count = advance_shipping(queryset, Order.ShippingStatus.DELIVERED)
-        self.message_user(
-            request, f"{count} سفارش تحویل‌شده ثبت شد؛ سایر سفارش‌ها تغییر نکردند."
-        )
+        self.message_user(request, f"{count} سفارش تحویل‌شده ثبت شد؛ سایر سفارش‌ها تغییر نکردند.")
 
     def has_delete_permission(self, request, obj=None):
         return False
